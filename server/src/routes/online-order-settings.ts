@@ -2,10 +2,11 @@ import { Router } from 'express';
 import { RestaurantModel } from '../models/index.js';
 import { asyncHandler } from '../middleware/error.js';
 import { requireAuth, loadUser, resolveTenant, requireRole } from '../middleware/auth.js';
+import { requirePlan } from '../middleware/plan.js';
 import { serialize } from '../utils/serialize.js';
 
 export const onlineOrderSettingsRouter = Router();
-onlineOrderSettingsRouter.use(requireAuth, loadUser, resolveTenant, requireRole('owner', 'manager'));
+onlineOrderSettingsRouter.use(requireAuth, loadUser, resolveTenant, requireRole('owner', 'manager'), requirePlan('/online-order-settings'));
 
 // GET /api/online-order-settings
 onlineOrderSettingsRouter.get(

@@ -6,28 +6,28 @@ import { ApiService } from '../core/api.service';
 import { NAV_ITEMS, canAccess } from '../core/permissions';
 import type { StaffRole } from '../core/models';
 import { formatKina } from '../core/format';
+import { IconComponent } from '../shared/icon.component';
 
 interface NavItem { path: string; label: string }
 
 @Component({
   selector: 'kai-shell',
   standalone: true,
-  imports: [RouterOutlet, RouterLink, RouterLinkActive, NgIf, NgFor],
+  imports: [RouterOutlet, RouterLink, RouterLinkActive, NgIf, NgFor, IconComponent],
   template: `
     <div class="shell">
       <aside class="sidebar" [class.collapsed]="collapsed()">
         <div class="brand">
           <img class="brand-logo" src="/assets/logo.png" alt="Tasty Grill" />
-          <span class="brand-name" *ngIf="!collapsed()">Tasty Grill</span>
         </div>
         <nav>
           <a *ngFor="let item of visibleNav()" [routerLink]="item.path" routerLinkActive="active"
              [routerLinkActiveOptions]="{ exact: true }" class="nav-link" [title]="item.label">
-            <span class="nav-ico">{{ icon(item.path) }}</span>
+            <span class="nav-ico"><kai-icon [name]="icon(item.path)"></kai-icon></span>
             <span class="nav-label" *ngIf="!collapsed()">{{ item.label }}</span>
           </a>
           <a *ngIf="isAdmin()" routerLink="/admin" routerLinkActive="active" class="nav-link" title="Admin">
-            <span class="nav-ico">⚙</span><span class="nav-label" *ngIf="!collapsed()">Admin</span>
+            <span class="nav-ico"><kai-icon name="settings"></kai-icon></span><span class="nav-label" *ngIf="!collapsed()">Admin</span>
           </a>
         </nav>
         <div class="sidebar-foot">
@@ -37,7 +37,7 @@ interface NavItem { path: string; label: string }
 
       <div class="main">
         <header class="topbar">
-          <button class="btn btn-ghost" (click)="toggleCollapse()">☰</button>
+          <button class="btn btn-ghost" (click)="toggleCollapse()"><kai-icon name="menu"></kai-icon></button>
           <div class="spacer"></div>
           <span class="user-chip" *ngIf="auth.user() as u">{{ u.fullName || u.email }}</span>
           <button class="btn btn-ghost" (click)="logout()">Logout</button>
@@ -50,15 +50,34 @@ interface NavItem { path: string; label: string }
   `,
   styles: [`
     .shell { display: flex; min-height: 100vh; }
-    .sidebar { width: 240px; background: #0f172a; color: #e2e8f0; display: flex; flex-direction: column; transition: width .15s; }
-    .sidebar.collapsed { width: 68px; }
-    .brand { display: flex; align-items: center; gap: 10px; padding: 18px 16px; font-weight: 700; font-size: 18px; }
-    .brand-logo { height: 32px; width: auto; border-radius: 8px; object-fit: contain; flex: 0 0 auto; }
+    .sidebar {
+      width: 240px;
+      background: rgba(30, 41, 59, 0.88);
+      backdrop-filter: blur(20px) saturate(180%);
+      -webkit-backdrop-filter: blur(20px) saturate(180%);
+      border-right: 1px solid rgba(148, 163, 184, 0.35);
+      box-shadow: 0 8px 32px rgba(15, 23, 42, 0.22);
+      color: #e2e8f0;
+      display: flex;
+      flex-direction: column;
+      transition: width .15s;
+    }
+    .sidebar.collapsed { width: 72px; }
+    .brand { display: flex; align-items: center; justify-content: center; width: 100%; padding: 16px 12px; }
+    .brand-logo {
+      width: 100%;
+      height: auto;
+      object-fit: contain;
+      border-radius: 16px;
+      flex: 0 0 auto;
+      filter: drop-shadow(0 6px 16px rgba(0, 0, 0, 0.35));
+    }
+    .sidebar.collapsed .brand { padding: 12px 8px; }
     nav { display: flex; flex-direction: column; padding: 8px; gap: 2px; overflow-y: auto; }
     .nav-link { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 9px; color: #cbd5e1; font-weight: 500; }
     .nav-link:hover { background: rgba(255,255,255,.06); color: #fff; }
     .nav-link.active { background: var(--primary); color: #fff; }
-    .nav-ico { width: 20px; text-align: center; flex: 0 0 auto; }
+    .nav-ico { width: 20px; text-align: center; flex: 0 0 auto; font-size: 18px; display: inline-flex; align-items: center; justify-content: center; }
     .sidebar-foot { margin-top: auto; padding: 12px 16px; }
     .restaurant-name { font-size: 12px; color: #94a3b8; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
@@ -118,14 +137,14 @@ export class ShellComponent implements OnInit {
 
   icon(path: string): string {
     const map: Record<string, string> = {
-      '/dashboard': '▤', '/pos': '🧾', '/orders': '📋', '/kitchen': '👨‍🍳', '/tables': '🪑',
-      '/products': '🍽', '/categories': '🗂', '/inventory': '📦', '/recipes': '📖',
-      '/bills': '🧾', '/cashup': '💰', '/reports': '📊', '/accounting': '📒', '/loyalty': '⭐',
-      '/reservations': '📅', '/promotions': '📣', '/digital-menu': '📱', '/online-order-settings': '🌐',
-      '/staff': '👥', '/shifts': '⏰', '/messages': '✉️', '/year-end-close': '📆',
-      '/settings': '⚙️', '/subscription': '💳', '/owner': '🏠',
+      '/dashboard': 'dashboard', '/pos': 'pos', '/orders': 'orders', '/kitchen': 'kitchen', '/tables': 'tables',
+      '/products': 'products', '/categories': 'categories', '/inventory': 'inventory', '/recipes': 'recipes',
+      '/bills': 'bills', '/cashup': 'cashup', '/reports': 'reports', '/accounting': 'accounting', '/loyalty': 'loyalty',
+      '/reservations': 'reservations', '/promotions': 'promotions', '/digital-menu': 'digital-menu', '/online-order-settings': 'globe',
+      '/staff': 'staff', '/shifts': 'shifts', '/messages': 'messages', '/year-end-close': 'year-end-close',
+      '/settings': 'settings', '/subscription': 'subscription', '/owner': 'owner',
     };
-    return map[path] ?? '•';
+    return map[path] ?? 'dot';
   }
 
   formatKina = formatKina;

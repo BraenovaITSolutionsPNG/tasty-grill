@@ -4,15 +4,16 @@ import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { Category, Product, Promotion, DiningTable } from '../../core/models';
 import { formatKina } from '../../core/format';
+import { IconComponent } from '../../shared/icon.component';
 
 @Component({
   selector: 'kai-digital-menu',
   standalone: true,
-  imports: [NgIf, NgFor],
+  imports: [NgIf, NgFor, IconComponent],
   template: `
     <div class="row spread" style="margin-bottom:16px">
       <h1 style="margin:0">Digital Menu</h1>
-      <a class="btn btn-primary" [href]="menuUrl()" target="_blank">Open public menu ↗</a>
+      <a class="btn btn-primary" [href]="menuUrl()" target="_blank">Open public menu <kai-icon name="external-link"></kai-icon></a>
     </div>
     <div class="kai-card" style="padding:16px">
       <div class="row" style="flex-wrap:wrap; gap:8px" *ngIf="categories().length">
@@ -21,7 +22,7 @@ import { formatKina } from '../../core/format';
       <div class="menu-grid">
         <div class="kai-card menu-item" *ngFor="let p of products()">
           <div class="menu-img" *ngIf="p.imageUrl; else ph" [style.background-image]="'url(' + p.imageUrl + ')'"></div>
-          <ng-template #ph><div class="menu-img placeholder">🍽</div></ng-template>
+          <ng-template #ph><div class="menu-img placeholder"><kai-icon name="dining"></kai-icon></div></ng-template>
           <div style="padding:10px">
             <div class="row spread"><strong>{{ p.name }}</strong><span>{{ money(p.price) }}</span></div>
             <div class="muted" *ngIf="p.ingredients">{{ p.ingredients }}</div>

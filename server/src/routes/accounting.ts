@@ -2,10 +2,11 @@ import { Router } from 'express';
 import { ExpenseModel } from '../models/index.js';
 import { asyncHandler, ApiError } from '../middleware/error.js';
 import { requireAuth, loadUser, resolveTenant, requireRole } from '../middleware/auth.js';
+import { requirePlan } from '../middleware/plan.js';
 import { serialize } from '../utils/serialize.js';
 
 export const accountingRouter = Router();
-accountingRouter.use(requireAuth, loadUser, resolveTenant, requireRole('owner', 'manager'));
+accountingRouter.use(requireAuth, loadUser, resolveTenant, requireRole('owner', 'manager'), requirePlan('/accounting'));
 
 // GET /api/accounting/expenses
 accountingRouter.get(

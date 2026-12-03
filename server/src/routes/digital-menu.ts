@@ -2,10 +2,11 @@ import { Router } from 'express';
 import { CategoryModel, ProductModel, DiningTableModel, PromotionModel } from '../models/index.js';
 import { asyncHandler } from '../middleware/error.js';
 import { requireAuth, loadUser, resolveTenant, requireRole } from '../middleware/auth.js';
+import { requirePlan } from '../middleware/plan.js';
 import { serialize } from '../utils/serialize.js';
 
 export const digitalMenuRouter = Router();
-digitalMenuRouter.use(requireAuth, loadUser, resolveTenant, requireRole('owner', 'manager'));
+digitalMenuRouter.use(requireAuth, loadUser, resolveTenant, requireRole('owner', 'manager'), requirePlan('/digital-menu'));
 
 // GET /api/digital-menu — full menu data for the owner preview/editor
 digitalMenuRouter.get(

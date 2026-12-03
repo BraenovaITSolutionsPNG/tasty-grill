@@ -63,6 +63,7 @@ adminRouter.get(
       const restaurants = await RestaurantModel.find({ businessId: b._id }).lean();
       result.push({
         ...serialize(b),
+        ownerId: String(b.ownerId),
         ownerName: owner?.fullName ?? null,
         ownerEmail: owner?.email ?? null,
         restaurants: serialize(restaurants),

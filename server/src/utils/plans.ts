@@ -59,7 +59,16 @@ export function assignableRolesForPlan(plan: PlanName): StaffRole[] {
   return PLAN_ROLES[plan].filter((r) => r !== 'owner');
 }
 
-export function planHasFeature(_plan: PlanName, _feature: string): boolean {
-  // No subscription tiers — every feature is available to all tenants.
-  return true;
+export function planHasFeature(plan: PlanName, feature: string): boolean {
+  // Features gated by plan. Anything not listed is available to all plans.
+  const gated: Record<string, PlanName[]> = {
+    digital_menu: ['business', 'professional'],
+    promotions: ['business', 'professional'],
+    accounting: ['business', 'professional'],
+    loyalty: ['business', 'professional'],
+    online_ordering: ['business', 'professional'],
+  };
+  const allowed = gated[feature];
+  if (!allowed) return true;
+  return allowed.includes(plan);
 }

@@ -5,16 +5,17 @@ import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { Order } from '../../core/models';
 import { formatKina } from '../../core/format';
+import { IconComponent } from '../../shared/icon.component';
 
 type Column = 'open' | 'preparing' | 'ready';
 
 @Component({
   selector: 'kai-kitchen',
   standalone: true,
-  imports: [NgIf, NgFor],
+  imports: [NgIf, NgFor, IconComponent],
   template: `
     <div class="row spread" style="margin-bottom:16px">
-      <h1 style="margin:0">Kitchen Display <span class="live" [class.on]="live()">● {{ live() ? 'Live' : 'Offline' }}</span></h1>
+      <h1 style="margin:0">Kitchen Display <span class="live" [class.on]="live()"><kai-icon name="dot"></kai-icon> {{ live() ? 'Live' : 'Offline' }}</span></h1>
       <button class="btn" (click)="load()">Refresh</button>
     </div>
     <div class="board">
@@ -44,7 +45,7 @@ type Column = 'open' | 'preparing' | 'ready';
     .ticket { padding: 12px; margin-bottom: 12px; }
     .ticket ul { margin: 8px 0; padding-left: 18px; }
     .small { padding: 4px 10px; font-size: 12px; }
-    .live { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .live { display: inline-flex; align-items: center; gap: 4px; font-size: 12px; font-weight: 600; color: var(--muted); }
     .live.on { color: var(--success); }
   `],
 })

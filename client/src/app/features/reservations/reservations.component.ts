@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { Reservation } from '../../core/models';
 import { todayKey } from '../../core/format';
+import { DialogService } from '../../shared/dialog.service';
 
 @Component({
   selector: 'kai-reservations',
@@ -63,6 +64,7 @@ import { todayKey } from '../../core/format';
 })
 export class ReservationsComponent implements OnInit {
   private api = inject(ApiService);
+  private dialog = inject(DialogService);
   reservations = signal<Reservation[]>([]);
   date = todayKey();
   openModal = signal(false);
@@ -81,8 +83,8 @@ export class ReservationsComponent implements OnInit {
   setStatus(r: Reservation, status: string): void {
     this.api.put(`/api/reservations/${r.id}`, { status }).subscribe({ next: () => this.load() });
   }
-  remove(r: Reservation): void {
-    if (!confirm('Delete reservation?')) return;
+  async remove(r: Reservation): Promise<void> {
+    if (!(await this.dialog.confirm({ title: 'Delete reservation', message: 'Delete reservation?', danger: true }))) return;
     this.api.delete(`/api/reservations/${r.id}`).subscribe({ next: () => this.load() });
   }
 }

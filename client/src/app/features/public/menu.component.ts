@@ -4,11 +4,12 @@ import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { Category, Product, Promotion, Restaurant } from '../../core/models';
 import { formatKina } from '../../core/format';
+import { IconComponent } from '../../shared/icon.component';
 
 @Component({
   selector: 'kai-menu',
   standalone: true,
-  imports: [NgIf, NgFor, RouterLink],
+  imports: [NgIf, NgFor, RouterLink, IconComponent],
   template: `
     <div class="public" *ngIf="loaded(); else loading">
       <header class="menu-hero">
@@ -16,7 +17,7 @@ import { formatKina } from '../../core/format';
         <div class="promos" *ngIf="promotions().length">
           <div class="promo" *ngFor="let p of promotions()">
             <div class="promo-img" *ngIf="p.imageUrl; else ph" [style.background-image]="'url(' + p.imageUrl + ')'"></div>
-            <ng-template #ph><div class="promo-img placeholder">📣</div></ng-template>
+            <ng-template #ph><div class="promo-img placeholder"><kai-icon name="promotions"></kai-icon></div></ng-template>
             <div class="promo-cap"><strong>{{ p.title }}</strong><span class="muted">{{ p.subtitle }}</span></div>
           </div>
         </div>
@@ -27,7 +28,7 @@ import { formatKina } from '../../core/format';
       <div class="menu-grid">
         <div class="kai-card item" *ngFor="let p of products()">
           <div class="img" *ngIf="p.imageUrl; else ph" [style.background-image]="'url(' + p.imageUrl + ')'"></div>
-          <ng-template #ph><div class="img placeholder">🍽</div></ng-template>
+          <ng-template #ph><div class="img placeholder"><kai-icon name="dining"></kai-icon></div></ng-template>
           <div style="padding:10px">
             <div class="row spread"><strong>{{ p.name }}</strong><span class="price">{{ money(p.price) }}</span></div>
             <div class="muted" *ngIf="p.ingredients">{{ p.ingredients }}</div>

@@ -3,6 +3,7 @@ import { NgIf, NgFor } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { Category } from '../../core/models';
+import { DialogService } from '../../shared/dialog.service';
 
 @Component({
   selector: 'kai-categories',
@@ -49,6 +50,7 @@ import { Category } from '../../core/models';
 })
 export class CategoriesComponent implements OnInit {
   private api = inject(ApiService);
+  private dialog = inject(DialogService);
   categories = signal<Category[]>([]);
   name = '';
   editing = signal<string | null>(null);
@@ -73,8 +75,8 @@ export class CategoriesComponent implements OnInit {
       error: (e) => this.error.set(e.error?.error ?? 'Failed'),
     });
   }
-  remove(c: Category): void {
-    if (!confirm(`Delete ${c.name}?`)) return;
+  async remove(c: Category): Promise<void> {
+    if (!(await this.dialog.confirm({ title: 'Delete category', message: `Delete ${c.name}?`, danger: true }))) return;
     this.api.delete(`/api/categories/${c.id}`).subscribe({ next: () => this.load() });
   }
 }

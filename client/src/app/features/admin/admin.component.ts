@@ -1,124 +1,272 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
-import { NgIf, NgFor } from '@angular/common';
+import { NgIf, NgFor, TitleCasePipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
-import { formatKina, formatDate } from '../../core/format';
+import { DialogService } from '../../shared/dialog.service';
 
+interface AdminRestaurant { id: string; name: string }
 interface AdminBusiness {
-  id: string; name: string; plan: string; isActive: boolean;
-  ownerName: string | null; ownerEmail: string | null; createdAt: string;
+  id: string; name: string; plan: string; billingCycle: string; isActive: boolean;
+  ownerId: string; ownerName: string | null; ownerEmail: string | null;
+  restaurants: AdminRestaurant[]; createdAt: string;
 }
-interface AdminUser { id: string; email: string; fullName: string | null; isPlatformAdmin: boolean; memberships: string }
+interface AdminUser {
+  id: string; email: string; fullName: string | null; isPlatformAdmin: boolean;
+  memberships: string; createdAt: string;
+}
+interface AdminMessage {
+  id: string; name: string; email: string; subject: string; message: string;
+  status: 'new' | 'read' | 'archived'; readAt: string | null; createdAt: string;
+}
 interface Overview {
   businessCount: number; activeCount: number; userCount: number; orderCount: number; pageViews: number;
   planBreakdown: { plan: string; count: number }[];
+  signupsByDay: { date: string; count: number }[];
 }
 
-type Tab = 'overview' | 'businesses' | 'users';
+type Tab = 'overview' | 'businesses' | 'users' | 'messages';
+
+const PLANS = ['starter', 'business', 'professional'];
 
 @Component({
   selector: 'kai-admin',
   standalone: true,
-  imports: [NgIf, NgFor, FormsModule],
+  imports: [NgIf, NgFor, FormsModule, TitleCasePipe, DatePipe],
   template: `
     <div class="row spread" style="margin-bottom:16px">
       <h1 style="margin:0">Admin Console</h1>
       <button class="btn btn-danger" (click)="clearData()">Clear tenant data</button>
     </div>
+
+    <p class="error" *ngIf="error()">{{ error() }}</p>
+
     <div class="tabs">
       <button class="tab" [class.active]="tab() === 'overview'" (click)="setTab('overview')">Overview</button>
       <button class="tab" [class.active]="tab() === 'businesses'" (click)="setTab('businesses')">Businesses</button>
       <button class="tab" [class.active]="tab() === 'users'" (click)="setTab('users')">Users</button>
+      <button class="tab" [class.active]="tab() === 'messages'" (click)="setTab('messages')">
+        Messages <span class="count" *ngIf="newMessages() > 0">{{ newMessages() }}</span>
+      </button>
     </div>
 
     <ng-container *ngIf="tab() === 'overview'">
-      <div class="stats" *ngIf="overview() as o">
+      <ng-container *ngIf="overview() as o">
+      <div class="stats">
         <div class="kai-card stat"><div class="stat-label">Businesses</div><div class="stat-value">{{ o.businessCount }}</div></div>
         <div class="kai-card stat"><div class="stat-label">Active</div><div class="stat-value">{{ o.activeCount }}</div></div>
         <div class="kai-card stat"><div class="stat-label">Users</div><div class="stat-value">{{ o.userCount }}</div></div>
         <div class="kai-card stat"><div class="stat-label">Orders</div><div class="stat-value">{{ o.orderCount }}</div></div>
         <div class="kai-card stat"><div class="stat-label">Page Views</div><div class="stat-value">{{ o.pageViews }}</div></div>
       </div>
-      <div class="kai-card" style="padding:16px" *ngIf="overview() as o">
-        <h3>Plan breakdown</h3>
-        <table class="table">
-          <tbody><tr *ngFor="let p of o.planBreakdown"><td style="text-transform:capitalize">{{ p.plan }}</td><td>{{ p.count }}</td></tr></tbody>
-        </table>
+
+      <div class="overview-grid">
+        <div class="kai-card" style="padding:16px">
+          <h3 style="margin-top:0">Plan breakdown</h3>
+          <table class="table" *ngIf="o.planBreakdown.length; else noPlans">
+            <thead><tr><th>Plan</th><th>Businesses</th></tr></thead>
+            <tbody><tr *ngFor="let p of o.planBreakdown"><td style="text-transform:capitalize">{{ p.plan }}</td><td>{{ p.count }}</td></tr></tbody>
+          </table>
+          <ng-template #noPlans><p class="muted">No businesses yet.</p></ng-template>
+        </div>
+
+        <div class="kai-card" style="padding:16px" *ngIf="o.signupsByDay.length">
+          <h3 style="margin-top:0">Signups</h3>
+          <table class="table">
+            <thead><tr><th>Date</th><th>New users</th></tr></thead>
+            <tbody><tr *ngFor="let s of o.signupsByDay"><td>{{ s.date }}</td><td>{{ s.count }}</td></tr></tbody>
+          </table>
+        </div>
       </div>
+      </ng-container>
     </ng-container>
 
     <div class="kai-card" style="padding:8px 16px" *ngIf="tab() === 'businesses'">
       <table class="table">
-        <thead><tr><th>Business</th><th>Owner</th><th>Plan</th><th>Status</th><th></th></tr></thead>
+        <thead><tr><th>Business</th><th>Owner</th><th>Plan</th><th>Restaurants</th><th>Status</th><th></th></tr></thead>
         <tbody>
           <tr *ngFor="let b of businesses()">
-            <td>{{ b.name }}</td><td>{{ b.ownerEmail }}</td>
-            <td style="text-transform:capitalize">{{ b.plan }}</td>
+            <td>{{ b.name }}</td>
+            <td>{{ b.ownerName || b.ownerEmail || '—' }}</td>
+            <td>
+              <select class="select plan-select" [ngModel]="b.plan" (ngModelChange)="setPlan(b, $event)">
+                <option *ngFor="let p of plans" [value]="p">{{ p | titlecase }}</option>
+              </select>
+            </td>
+            <td>{{ b.restaurants.length }}</td>
             <td><span class="badge" [class.active]="b.isActive">{{ b.isActive ? 'Active' : 'Inactive' }}</span></td>
             <td class="row">
               <button class="btn small" (click)="toggleBusiness(b)">{{ b.isActive ? 'Suspend' : 'Activate' }}</button>
               <button class="btn btn-ghost small" (click)="removeBusiness(b)">Delete</button>
             </td>
           </tr>
+          <tr *ngIf="businesses().length === 0"><td colspan="6" class="muted">No businesses yet.</td></tr>
         </tbody>
       </table>
     </div>
 
     <div class="kai-card" style="padding:8px 16px" *ngIf="tab() === 'users'">
       <table class="table">
-        <thead><tr><th>Name</th><th>Email</th><th>Admin</th><th>Memberships</th></tr></thead>
+        <thead><tr><th>Name</th><th>Email</th><th>Admin</th><th>Memberships</th><th>Joined</th></tr></thead>
         <tbody>
           <tr *ngFor="let u of users()">
             <td>{{ u.fullName || '—' }}</td><td>{{ u.email }}</td>
             <td>{{ u.isPlatformAdmin ? 'Yes' : 'No' }}</td><td>{{ u.memberships }}</td>
+            <td>{{ u.createdAt | date:'mediumDate' }}</td>
           </tr>
         </tbody>
       </table>
+
+      <div class="create-admin">
+        <h3 style="margin-bottom:8px">Create / promote platform admin</h3>
+        <div class="row" style="flex-wrap:wrap; gap:8px">
+          <input class="input" style="flex:1; min-width:180px" placeholder="Full name" [(ngModel)]="adminForm.fullName" />
+          <input class="input" style="flex:1; min-width:180px" placeholder="Email" [(ngModel)]="adminForm.email" />
+          <input class="input" style="flex:1; min-width:160px" type="password" placeholder="Password (8+ chars)" [(ngModel)]="adminForm.password" />
+          <button class="btn btn-primary" [disabled]="creatingAdmin()" (click)="createAdmin()">
+            {{ creatingAdmin() ? 'Creating…' : 'Create admin' }}
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <div class="kai-card" style="padding:8px 16px" *ngIf="tab() === 'messages'">
+      <div class="msg" *ngFor="let m of messages()">
+        <div class="row spread">
+          <div>
+            <strong>{{ m.subject }}</strong>
+            <span class="badge" [class.active]="m.status === 'read'">{{ m.status }}</span>
+          </div>
+          <div class="row">
+            <button class="btn small" *ngIf="m.status !== 'read'" (click)="setMessageStatus(m, 'read')">Mark read</button>
+            <button class="btn btn-ghost small" (click)="removeMessage(m)">Delete</button>
+          </div>
+        </div>
+        <div class="muted">{{ m.name }} ({{ m.email }}) · {{ m.createdAt | date:'medium' }}</div>
+        <p class="msg-body">{{ m.message }}</p>
+      </div>
+      <p class="muted" *ngIf="messages().length === 0">No messages.</p>
     </div>
   `,
   styles: [`
     h1 { font-size: 24px; }
-    .tabs { display:flex; gap:8px; margin-bottom:16px; }
-    .tab { padding:8px 14px; border-radius:999px; border:1px solid var(--border); background:var(--surface); font-weight:500; }
+    .tabs { display:flex; gap:8px; margin-bottom:16px; flex-wrap:wrap; }
+    .tab { padding:8px 14px; border-radius:999px; border:1px solid var(--border); background:var(--surface); font-weight:500; display:inline-flex; align-items:center; gap:6px; }
     .tab.active { background: var(--primary); color:#fff; border-color: var(--primary); }
+    .count { background: var(--danger); color:#fff; border-radius:999px; padding:0 6px; font-size:11px; font-weight:700; }
     .stats { display:grid; grid-template-columns: repeat(auto-fit, minmax(140px,1fr)); gap:16px; margin-bottom:16px; }
     .stat { padding:16px; }
     .stat-label { color: var(--muted); font-size:13px; }
     .stat-value { font-size:24px; font-weight:700; margin-top:6px; }
+    .overview-grid { display:grid; grid-template-columns: repeat(auto-fit, minmax(260px,1fr)); gap:16px; }
     .badge.active { background:#dcfce7; color:#15803d; }
     .small { padding:4px 8px; font-size:12px; }
+    .plan-select { padding:4px 8px; font-size:13px; min-width:120px; }
+    .error { color: var(--danger); font-size: 13px; min-height: 16px; margin: 0 0 12px; }
+    .create-admin { border-top:1px solid var(--border); margin-top:16px; padding-top:16px; }
+    .msg { padding:12px 0; border-bottom:1px solid var(--border); }
+    .msg:last-child { border-bottom:none; }
+    .msg-body { margin:8px 0 0; white-space:pre-wrap; }
   `],
 })
 export class AdminComponent implements OnInit {
   private api = inject(ApiService);
+  private dialog = inject(DialogService);
   tab = signal<Tab>('overview');
   overview = signal<Overview | null>(null);
   businesses = signal<AdminBusiness[]>([]);
   users = signal<AdminUser[]>([]);
-  money = formatKina;
-  date = formatDate;
+  messages = signal<AdminMessage[]>([]);
+  error = signal<string | null>(null);
+  creatingAdmin = signal(false);
+  plans = PLANS;
+  adminForm = { fullName: '', email: '', password: '' };
+
+  newMessages = () => this.messages().filter((m) => m.status === 'new').length;
 
   ngOnInit(): void {
+    this.error.set(null);
     this.loadOverview();
-    this.api.get<AdminBusiness[]>('/api/admin/businesses').subscribe((b) => this.businesses.set(b));
-    this.api.get<AdminUser[]>('/api/admin/users').subscribe((u) => this.users.set(u));
+    this.loadBusinesses();
+    this.loadUsers();
+    this.loadMessages();
   }
+
   setTab(t: Tab): void { this.tab.set(t); }
-  loadOverview(): void { this.api.get<Overview>('/api/admin/overview').subscribe((o) => this.overview.set(o)); }
+
+  private fail(err: unknown): void {
+    const e = err as { error?: { error?: string } };
+    this.error.set(e?.error?.error ?? 'Something went wrong. Please try again.');
+  }
+
+  loadOverview(): void {
+    this.api.get<Overview>('/api/admin/overview').subscribe({ next: (o) => this.overview.set(o), error: (e) => this.fail(e) });
+  }
+  loadBusinesses(): void {
+    this.api.get<AdminBusiness[]>('/api/admin/businesses').subscribe({ next: (b) => this.businesses.set(b), error: (e) => this.fail(e) });
+  }
+  loadUsers(): void {
+    this.api.get<AdminUser[]>('/api/admin/users').subscribe({ next: (u) => this.users.set(u), error: (e) => this.fail(e) });
+  }
+  loadMessages(): void {
+    this.api.get<AdminMessage[]>('/api/admin/messages').subscribe({ next: (m) => this.messages.set(m), error: (e) => this.fail(e) });
+  }
+
+  setPlan(b: AdminBusiness, plan: string): void {
+    if (plan === b.plan) return;
+    this.api.put(`/api/admin/businesses/${b.id}`, { plan }).subscribe({
+      next: () => { this.businesses.update((list) => list.map((x) => (x.id === b.id ? { ...x, plan } : x))); this.loadOverview(); },
+      error: (e) => this.fail(e),
+    });
+  }
 
   toggleBusiness(b: AdminBusiness): void {
     this.api.put(`/api/admin/businesses/${b.id}`, { isActive: !b.isActive }).subscribe({
-      next: () => { this.api.get<AdminBusiness[]>('/api/admin/businesses').subscribe((x) => this.businesses.set(x)); this.loadOverview(); },
+      next: () => { this.loadBusinesses(); this.loadOverview(); },
+      error: (e) => this.fail(e),
     });
   }
-  removeBusiness(b: AdminBusiness): void {
-    if (!confirm(`Delete ${b.name}? This removes its restaurants and data.`)) return;
+  async removeBusiness(b: AdminBusiness): Promise<void> {
+    if (!(await this.dialog.confirm({ title: 'Delete business', message: `Delete ${b.name}? This removes its restaurants and data.`, danger: true }))) return;
     this.api.delete(`/api/admin/businesses/${b.id}`).subscribe({
-      next: () => { this.api.get<AdminBusiness[]>('/api/admin/businesses').subscribe((x) => this.businesses.set(x)); this.loadOverview(); },
+      next: () => { this.loadBusinesses(); this.loadOverview(); },
+      error: (e) => this.fail(e),
     });
   }
-  clearData(): void {
-    if (!confirm('Clear ALL tenant data (keeps platform admins)?')) return;
-    this.api.post('/api/admin/clear-data', {}).subscribe({ next: () => this.ngOnInit() });
+
+  createAdmin(): void {
+    const { fullName, email, password } = this.adminForm;
+    if (!email.trim() || password.length < 8) { this.error.set('Email and an 8+ character password are required.'); return; }
+    this.creatingAdmin.set(true);
+    this.error.set(null);
+    this.api.post('/api/admin/create-admin', { fullName: fullName.trim() || 'Admin', email, password }).subscribe({
+      next: () => {
+        this.creatingAdmin.set(false);
+        this.adminForm = { fullName: '', email: '', password: '' };
+        this.loadUsers();
+      },
+      error: (e) => { this.creatingAdmin.set(false); this.fail(e); },
+    });
+  }
+
+  setMessageStatus(m: AdminMessage, status: AdminMessage['status']): void {
+    this.api.put(`/api/admin/messages/${m.id}`, { status }).subscribe({
+      next: () => this.loadMessages(),
+      error: (e) => this.fail(e),
+    });
+  }
+  async removeMessage(m: AdminMessage): Promise<void> {
+    if (!(await this.dialog.confirm({ title: 'Delete message', message: 'Delete this message?', danger: true }))) return;
+    this.api.delete(`/api/admin/messages/${m.id}`).subscribe({
+      next: () => this.loadMessages(),
+      error: (e) => this.fail(e),
+    });
+  }
+
+  async clearData(): Promise<void> {
+    if (!(await this.dialog.confirm({ title: 'Clear tenant data', message: 'Clear ALL tenant data (keeps platform admins)?', danger: true, confirmText: 'Clear data' }))) return;
+    this.api.post('/api/admin/clear-data', {}).subscribe({
+      next: () => this.ngOnInit(),
+      error: (e) => this.fail(e),
+    });
   }
 }

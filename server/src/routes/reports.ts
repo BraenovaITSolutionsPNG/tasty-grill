@@ -1,7 +1,8 @@
 import { Router } from 'express';
-import { OrderModel, ExpenseModel, ProductModel } from '../models/index.js';
+import { OrderModel, ExpenseModel } from '../models/index.js';
 import { asyncHandler, ApiError } from '../middleware/error.js';
 import { requireAuth, loadUser, resolveTenant, requireRole } from '../middleware/auth.js';
+import { todayKey } from '../utils/format.js';
 
 export const reportsRouter = Router();
 reportsRouter.use(requireAuth, loadUser, resolveTenant, requireRole('owner', 'manager'));
@@ -28,7 +29,7 @@ reportsRouter.get(
     const splitMap = new Map<string, number>();
     const dailyMap = new Map<string, number>();
     for (const o of orders) {
-      const key = new Date(o.createdAt).toISOString().slice(0, 10);
+      const key = todayKey(new Date(o.createdAt));
       dailyMap.set(key, (dailyMap.get(key) ?? 0) + Number(o.total));
       for (const it of o.items ?? []) {
         const cur = productMap.get(it.productName) ?? { name: it.productName, qty: 0, revenue: 0 };

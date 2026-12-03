@@ -3,6 +3,7 @@ import { NgIf, NgFor } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { Ingredient } from '../../core/models';
+import { DialogService } from '../../shared/dialog.service';
 
 @Component({
   selector: 'kai-inventory',
@@ -46,6 +47,7 @@ import { Ingredient } from '../../core/models';
 })
 export class InventoryComponent implements OnInit {
   private api = inject(ApiService);
+  private dialog = inject(DialogService);
   items = signal<Ingredient[]>([]);
   name = '';
   unit = '';
@@ -60,13 +62,13 @@ export class InventoryComponent implements OnInit {
       name: this.name, unit: this.unit, currentStock: Number(this.stock), reorderLevel: Number(this.reorder),
     }).subscribe({ next: () => { this.name = ''; this.unit = ''; this.stock = 0; this.reorder = 0; this.load(); } });
   }
-  restock(i: Ingredient): void {
-    const q = prompt(`Restock ${i.name} by how much?`, '10');
-    if (!q) return;
+  async restock(i: Ingredient): Promise<void> {
+    const q = await this.dialog.prompt({ title: 'Restock', message: `Restock ${i.name} by how much?`, defaultValue: '10', inputType: 'number' });
+    if (q === null || q.trim() === '') return;
     this.api.post('/api/inventory/restock', { ingredientId: i.id, quantity: Number(q) }).subscribe({ next: () => this.load() });
   }
-  remove(i: Ingredient): void {
-    if (!confirm(`Delete ${i.name}?`)) return;
+  async remove(i: Ingredient): Promise<void> {
+    if (!(await this.dialog.confirm({ title: 'Delete ingredient', message: `Delete ${i.name}?`, danger: true }))) return;
     this.api.delete(`/api/inventory/ingredients/${i.id}`).subscribe({ next: () => this.load() });
   }
 }

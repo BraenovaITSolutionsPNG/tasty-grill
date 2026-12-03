@@ -1,4 +1,5 @@
 import type { Order } from '../models/index.js';
+import { todayKey } from './format.js';
 
 export interface DashboardStats {
   todaySales: number;
@@ -53,7 +54,7 @@ export function computeDashboardStats(orders: OrderLike[]): DashboardStats {
     ordersByDay.set(key, 0);
   }
   for (const o of paid) {
-    const key = new Date(o.createdAt).toISOString().slice(0, 10);
+    const key = todayKey(new Date(o.createdAt));
     if (salesTrend.has(key)) salesTrend.set(key, salesTrend.get(key)! + Number(o.total));
     if (ordersByDay.has(key)) ordersByDay.set(key, ordersByDay.get(key)! + 1);
   }

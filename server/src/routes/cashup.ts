@@ -47,7 +47,17 @@ cashupRouter.post(
       }
     }
     const expenseTotal = expenses.reduce((s, e) => s + Number(e.amount), 0);
-    const netSales = orders.reduce((s, o) => s + Number(o.total), 0) - expenseTotal;
+    const paymentsTotal = cashTotal + eftposTotal + bankTransferTotal;
+    const refunds = Number(req.body.refunds ?? 0);
+    // Net sales are based on money actually taken, minus refunds and expenses.
+    const netSales = paymentsTotal - refunds - expenseTotal;
+
+    // Prevent closing the same shift/day twice.
+    const dupFilter: Record<string, unknown> = { restaurantId };
+    if (shiftId) dupFilter.shiftId = shiftId;
+    else dupFilter.closedAt = { $gte: start, $lte: end };
+    const duplicate = await CashupModel.exists(dupFilter);
+    if (duplicate) throw new ApiError(409, 'A cashup has already been closed for this shift/day');
 
     const cashup = await CashupModel.create({
       restaurantId,
@@ -55,7 +65,7 @@ cashupRouter.post(
       cashTotal,
       eftposTotal,
       bankTransferTotal,
-      refunds: Number(req.body.refunds ?? 0),
+      refunds,
       expenses: expenseTotal,
       netSales,
       closedBy: req.authUser!.id,

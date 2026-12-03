@@ -4,11 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { Restaurant } from '../../core/models';
+import { IconComponent } from '../../shared/icon.component';
 
 @Component({
   selector: 'kai-online-order-settings',
   standalone: true,
-  imports: [NgIf, FormsModule],
+  imports: [NgIf, FormsModule, IconComponent],
   template: `
     <div style="max-width:640px">
       <h1 style="font-size:24px">Online Ordering</h1>
@@ -21,9 +22,9 @@ import { Restaurant } from '../../core/models';
           <input type="checkbox" [ngModel]="enabled()" (ngModelChange)="enabled.set($event)" />
         </div>
         <div class="row" style="margin-top:16px" *ngIf="restaurantId()">
-          <a class="btn" [href]="orderUrl()" target="_blank">Open ordering page ↗</a>
+          <a class="btn" [href]="orderUrl()" target="_blank">Open ordering page <kai-icon name="external-link"></kai-icon></a>
         </div>
-        <p class="saved" *ngIf="saved()">Saved ✓</p>
+        <p class="saved" *ngIf="saved()">Saved <kai-icon name="check"></kai-icon></p>
         <button class="btn btn-primary" style="margin-top:16px" (click)="save()">Save</button>
       </div>
     </div>

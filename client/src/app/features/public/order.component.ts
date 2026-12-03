@@ -5,11 +5,13 @@ import { ActivatedRoute } from '@angular/router';
 import { ApiService } from '../../core/api.service';
 import { Category, Product, CartItem } from '../../core/models';
 import { formatKina } from '../../core/format';
+import { IconComponent } from '../../shared/icon.component';
+import { DialogService } from '../../shared/dialog.service';
 
 @Component({
   selector: 'kai-order',
   standalone: true,
-  imports: [NgIf, NgFor, FormsModule],
+  imports: [NgIf, NgFor, FormsModule, IconComponent],
   template: `
     <div class="public">
       <h1>Order Online</h1>
@@ -20,7 +22,7 @@ import { formatKina } from '../../core/format';
       <div class="menu-grid">
         <button class="kai-card item" *ngFor="let p of filtered()" (click)="add(p)">
           <div class="img" *ngIf="p.imageUrl; else ph" [style.background-image]="'url(' + p.imageUrl + ')'"></div>
-          <ng-template #ph><div class="img placeholder">🍽</div></ng-template>
+          <ng-template #ph><div class="img placeholder"><kai-icon name="dining"></kai-icon></div></ng-template>
           <div style="padding:10px"><div class="row spread"><strong>{{ p.name }}</strong><span class="price">{{ money(p.price) }}</span></div></div>
         </button>
       </div>
@@ -30,7 +32,7 @@ import { formatKina } from '../../core/format';
         <div class="row" *ngFor="let it of cart(); let i = index">
           <div class="spacer">{{ it.quantity }}× {{ it.name }}</div>
           <div>{{ money(it.price * it.quantity) }}</div>
-          <button class="btn btn-ghost small" (click)="remove(i)">✕</button>
+          <button class="btn btn-ghost small" (click)="remove(i)"><kai-icon name="close"></kai-icon></button>
         </div>
         <div class="row spread total" style="margin-top:10px"><strong>Total</strong><strong>{{ money(total()) }}</strong></div>
         <label>Name</label><input class="input" [(ngModel)]="customerName" />
@@ -68,6 +70,7 @@ import { formatKina } from '../../core/format';
 export class OrderComponent implements OnInit {
   private api = inject(ApiService);
   private route = inject(ActivatedRoute);
+  private dialog = inject(DialogService);
   restaurantId = signal('');
   categories = signal<Category[]>([]);
   products = signal<Product[]>([]);
@@ -105,7 +108,7 @@ export class OrderComponent implements OnInit {
   remove(i: number): void { this.cart.update((c) => c.filter((_, idx) => idx !== i)); }
 
   submit(): void {
-    if (!this.customerName.trim()) { alert('Please enter your name'); return; }
+    if (!this.customerName.trim()) { this.dialog.alert({ title: 'Name required', message: 'Please enter your name' }); return; }
     this.loading.set(true);
     this.api.post<{ orderNumber: number; total: number }>('/api/public/orders', {
       restaurantId: this.restaurantId(),

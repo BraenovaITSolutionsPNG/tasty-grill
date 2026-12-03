@@ -3,6 +3,7 @@ import { NgIf, NgFor } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { StaffMember, StaffRole } from '../../core/models';
+import { DialogService } from '../../shared/dialog.service';
 
 const ROLE_LABELS: Record<StaffRole, string> = {
   owner: 'Owner', manager: 'Manager', cashier: 'Cashier', kitchen: 'Kitchen', waiter: 'Waiter',
@@ -69,6 +70,7 @@ const ROLE_LABELS: Record<StaffRole, string> = {
 })
 export class StaffComponent implements OnInit {
   private api = inject(ApiService);
+  private dialog = inject(DialogService);
   staff = signal<StaffMember[]>([]);
   openModal = signal(false);
   error = signal<string | null>(null);
@@ -88,8 +90,8 @@ export class StaffComponent implements OnInit {
   setRole(s: StaffMember, role: StaffRole): void {
     this.api.put(`/api/staff/${s.id}`, { role }).subscribe({ next: () => this.load() });
   }
-  remove(s: StaffMember): void {
-    if (!confirm(`Remove ${s.fullName || s.email}?`)) return;
+  async remove(s: StaffMember): Promise<void> {
+    if (!(await this.dialog.confirm({ title: 'Remove staff', message: `Remove ${s.fullName || s.email}?`, danger: true }))) return;
     this.api.delete(`/api/staff/${s.id}`).subscribe({ next: () => this.load() });
   }
 }

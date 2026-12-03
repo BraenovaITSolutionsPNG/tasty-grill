@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { Product, Category } from '../../core/models';
 import { formatKina } from '../../core/format';
+import { DialogService } from '../../shared/dialog.service';
 
 @Component({
   selector: 'kai-products',
@@ -67,6 +68,7 @@ import { formatKina } from '../../core/format';
 })
 export class ProductsComponent implements OnInit {
   private api = inject(ApiService);
+  private dialog = inject(DialogService);
   products = signal<Product[]>([]);
   categories = signal<Category[]>([]);
   openModal = signal(false);
@@ -106,8 +108,8 @@ export class ProductsComponent implements OnInit {
     });
   }
 
-  remove(p: Product): void {
-    if (!confirm(`Delete ${p.name}?`)) return;
+  async remove(p: Product): Promise<void> {
+    if (!(await this.dialog.confirm({ title: 'Delete product', message: `Delete ${p.name}?`, danger: true }))) return;
     this.api.delete(`/api/products/${p.id}`).subscribe({ next: () => this.load() });
   }
 }

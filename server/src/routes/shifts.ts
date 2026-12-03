@@ -30,6 +30,7 @@ shiftsRouter.get(
 // POST /api/shifts/clock-in — { staffId, scheduledShiftId? }
 shiftsRouter.post(
   '/clock-in',
+  requireRole('owner', 'manager'),
   asyncHandler(async (req, res) => {
     const staffId = String(req.body.staffId ?? '');
     if (!staffId) throw new ApiError(400, 'staffId is required');
@@ -51,6 +52,7 @@ shiftsRouter.post(
 // POST /api/shifts/clock-out — { shiftId }
 shiftsRouter.post(
   '/clock-out',
+  requireRole('owner', 'manager'),
   asyncHandler(async (req, res) => {
     const shiftId = String(req.body.shiftId ?? '');
     const shift = await ShiftModel.findOneAndUpdate(

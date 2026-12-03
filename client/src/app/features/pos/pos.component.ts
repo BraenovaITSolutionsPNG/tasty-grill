@@ -4,11 +4,12 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { Category, Product, DiningTable, CartItem, Order, PaymentMethod } from '../../core/models';
 import { formatKina, paymentMethodLabel, PAYMENT_METHODS } from '../../core/format';
+import { IconComponent } from '../../shared/icon.component';
 
 @Component({
   selector: 'tasty-pos',
   standalone: true,
-  imports: [NgIf, NgFor, FormsModule],
+  imports: [NgIf, NgFor, FormsModule, IconComponent],
   template: `
     <div class="pos">
       <div class="pos-main">
@@ -34,7 +35,7 @@ import { formatKina, paymentMethodLabel, PAYMENT_METHODS } from '../../core/form
           <button class="product kai-card" *ngFor="let p of filteredProducts()"
                   [class.inactive]="!p.isActive" (click)="addToCart(p)">
             <div class="product-img" *ngIf="p.imageUrl; else noimg" [style.background-image]="'url(' + p.imageUrl + ')'"></div>
-            <ng-template #noimg><div class="product-img placeholder">🍽</div></ng-template>
+            <ng-template #noimg><div class="product-img placeholder"><kai-icon name="dining"></kai-icon></div></ng-template>
             <div class="product-name">{{ p.name }}</div>
             <div class="product-price">{{ money(p.price) }}</div>
           </button>
@@ -55,7 +56,7 @@ import { formatKina, paymentMethodLabel, PAYMENT_METHODS } from '../../core/form
               <button class="btn btn-ghost" (click)="inc(i)">+</button>
             </div>
             <div class="cart-total">{{ money(it.price * it.quantity) }}</div>
-            <button class="btn btn-ghost" (click)="remove(i)">✕</button>
+            <button class="btn btn-ghost" (click)="remove(i)"><kai-icon name="close"></kai-icon></button>
           </div>
           <p class="muted empty" *ngIf="cart().length === 0">Tap products to add them.</p>
         </div>
@@ -129,6 +130,9 @@ import { formatKina, paymentMethodLabel, PAYMENT_METHODS } from '../../core/form
     .cart-summary { border-top: 1px solid var(--border); padding: 12px 0; display: flex; flex-direction: column; gap: 6px; }
     .total { font-size: 16px; }
     .full { width: 100%; }
+    .cart label { margin: 14px 0 8px; }
+    .cart .select { margin-bottom: 14px; }
+    .cart .btn-primary.full { margin-top: 4px; }
     .error { color: var(--danger); font-size: 13px; min-height: 16px; }
     .receipt-overlay { position: fixed; inset: 0; background: rgba(15,23,42,.5); display: grid; place-items: center; z-index: 50; padding: 20px; }
     .receipt { width: 320px; padding: 20px; font-size: 13px; }

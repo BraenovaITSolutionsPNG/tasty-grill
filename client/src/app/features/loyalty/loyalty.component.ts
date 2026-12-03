@@ -3,6 +3,7 @@ import { NgIf, NgFor } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { Customer } from '../../core/models';
+import { DialogService } from '../../shared/dialog.service';
 
 @Component({
   selector: 'kai-loyalty',
@@ -39,6 +40,7 @@ import { Customer } from '../../core/models';
 })
 export class LoyaltyComponent implements OnInit {
   private api = inject(ApiService);
+  private dialog = inject(DialogService);
   customers = signal<Customer[]>([]);
   name = '';
   phone = '';
@@ -52,17 +54,17 @@ export class LoyaltyComponent implements OnInit {
       next: () => { this.name = ''; this.phone = ''; this.load(); },
     });
   }
-  award(c: Customer): void {
-    const p = prompt(`Award points to ${c.name}`, '10');
-    if (!p) return;
+  async award(c: Customer): Promise<void> {
+    const p = await this.dialog.prompt({ title: 'Award points', message: `Award points to ${c.name}`, defaultValue: '10', inputType: 'number' });
+    if (p === null || p.trim() === '') return;
     this.api.post('/api/loyalty/award', { customerId: c.id, points: Number(p) }).subscribe({ next: () => this.load() });
   }
-  redeem(c: Customer): void {
-    const p = prompt(`Redeem points from ${c.name}`, '100');
-    if (!p) return;
+  async redeem(c: Customer): Promise<void> {
+    const p = await this.dialog.prompt({ title: 'Redeem points', message: `Redeem points from ${c.name}`, defaultValue: '100', inputType: 'number' });
+    if (p === null || p.trim() === '') return;
     this.api.post('/api/loyalty/redeem', { customerId: c.id, points: Number(p) }).subscribe({
       next: () => this.load(),
-      error: (e) => alert(e.error?.error ?? 'Redeem failed'),
+      error: (e) => this.dialog.alert({ title: 'Redeem failed', message: e.error?.error ?? 'Redeem failed', danger: true }),
     });
   }
 }

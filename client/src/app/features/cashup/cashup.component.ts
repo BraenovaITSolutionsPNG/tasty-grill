@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { Cashup } from '../../core/models';
 import { formatKina, formatDateTime } from '../../core/format';
+import { DialogService } from '../../shared/dialog.service';
 
 @Component({
   selector: 'kai-cashup',
@@ -35,6 +36,7 @@ import { formatKina, formatDateTime } from '../../core/format';
 })
 export class CashupComponent implements OnInit {
   private api = inject(ApiService);
+  private dialog = inject(DialogService);
   cashups = signal<Cashup[]>([]);
   money = formatKina;
   dt = formatDateTime;
@@ -42,8 +44,8 @@ export class CashupComponent implements OnInit {
   ngOnInit(): void { this.load(); }
   load(): void { this.api.get<Cashup[]>('/api/cashup').subscribe((c) => this.cashups.set(c)); }
 
-  close(): void {
-    if (!confirm('Close today\'s cashup?')) return;
+  async close(): Promise<void> {
+    if (!(await this.dialog.confirm({ title: 'Close cashup', message: "Close today's cashup?" }))) return;
     this.api.post('/api/cashup', {}).subscribe({ next: () => this.load() });
   }
 }

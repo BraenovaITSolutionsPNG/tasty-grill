@@ -3,6 +3,7 @@ import { NgIf, NgFor } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { DiningTable } from '../../core/models';
+import { DialogService } from '../../shared/dialog.service';
 
 @Component({
   selector: 'kai-tables',
@@ -41,6 +42,7 @@ import { DiningTable } from '../../core/models';
 })
 export class TablesComponent implements OnInit {
   private api = inject(ApiService);
+  private dialog = inject(DialogService);
   tables = signal<DiningTable[]>([]);
   label = '';
   capacity = 4;
@@ -59,8 +61,8 @@ export class TablesComponent implements OnInit {
     const next = order[(order.indexOf(t.status) + 1) % order.length];
     this.api.put(`/api/tables/${t.id}`, { status: next }).subscribe({ next: () => this.load() });
   }
-  remove(t: DiningTable): void {
-    if (!confirm(`Delete ${t.label}?`)) return;
+  async remove(t: DiningTable): Promise<void> {
+    if (!(await this.dialog.confirm({ title: 'Delete table', message: `Delete ${t.label}?`, danger: true }))) return;
     this.api.delete(`/api/tables/${t.id}`).subscribe({ next: () => this.load() });
   }
 }

@@ -3,11 +3,13 @@ import { NgIf, NgFor } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { Promotion } from '../../core/models';
+import { IconComponent } from '../../shared/icon.component';
+import { DialogService } from '../../shared/dialog.service';
 
 @Component({
   selector: 'kai-promotions',
   standalone: true,
-  imports: [NgIf, NgFor, FormsModule],
+  imports: [NgIf, NgFor, FormsModule, IconComponent],
   template: `
     <div class="row spread" style="margin-bottom:16px">
       <h1 style="margin:0">Promotions</h1>
@@ -16,7 +18,7 @@ import { Promotion } from '../../core/models';
     <div class="grid" *ngIf="promotions().length; else none">
       <div class="kai-card promo" *ngFor="let p of promotions()">
         <div class="promo-img" *ngIf="p.imageUrl; else ph" [style.background-image]="'url(' + p.imageUrl + ')'"></div>
-        <ng-template #ph><div class="promo-img placeholder">📣</div></ng-template>
+        <ng-template #ph><div class="promo-img placeholder"><kai-icon name="promotions"></kai-icon></div></ng-template>
         <div class="promo-body">
           <strong>{{ p.title }}</strong>
           <div class="muted">{{ p.subtitle }}</div>
@@ -58,6 +60,7 @@ import { Promotion } from '../../core/models';
 })
 export class PromotionsComponent implements OnInit {
   private api = inject(ApiService);
+  private dialog = inject(DialogService);
   promotions = signal<Promotion[]>([]);
   openModal = signal(false);
   form = { title: '', subtitle: '', imageUrl: '' };
@@ -69,8 +72,8 @@ export class PromotionsComponent implements OnInit {
   save(): void {
     this.api.post('/api/promotions', this.form).subscribe({ next: () => { this.close(); this.load(); } });
   }
-  remove(p: Promotion): void {
-    if (!confirm('Delete promotion?')) return;
+  async remove(p: Promotion): Promise<void> {
+    if (!(await this.dialog.confirm({ title: 'Delete promotion', message: 'Delete promotion?', danger: true }))) return;
     this.api.delete(`/api/promotions/${p.id}`).subscribe({ next: () => this.load() });
   }
 }

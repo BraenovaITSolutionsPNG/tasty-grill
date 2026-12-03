@@ -37,7 +37,10 @@ export interface CreateOrderInput {
 // Validates and creates an order (items, totals, payment, table occupancy).
 // When `takePayment` is false the order is created unpaid (online/self-service).
 export async function createOrder(input: CreateOrderInput) {
-  const orderType: OrderType = input.orderType ?? 'dine_in';
+    const orderType: OrderType = input.orderType ?? 'dine_in';
+    if (!['dine_in', 'takeaway'].includes(orderType)) {
+      throw new ApiError(400, 'Invalid order type');
+    }
 
   if (orderType === 'dine_in' && !input.tableId) {
     throw new ApiError(400, 'A table is required for dine-in orders');
@@ -104,6 +107,16 @@ export async function createOrder(input: CreateOrderInput) {
           .session(session)
           .lean();
         if (!table) throw new ApiError(400, 'Table not found for this restaurant');
+        if (orderType === 'dine_in') {
+          const clash = await OrderModel.findOne({
+            restaurantId: input.restaurantId,
+            tableId: input.tableId,
+            status: { $in: ['open', 'sent_to_kitchen', 'preparing', 'ready'] },
+          })
+            .session(session)
+            .lean();
+          if (clash) throw new ApiError(400, 'Table is already occupied by an open order');
+        }
       }
 
       const tax = Math.round(subtotal * taxRate) / 100;
@@ -116,7 +129,7 @@ export async function createOrder(input: CreateOrderInput) {
         }
       }
 
-      const orderNumber = await nextOrderNumber(input.restaurantId);
+      const orderNumber = await nextOrderNumber(input.restaurantId, session);
 
       const [order] = await OrderModel.create(
         [
@@ -224,8 +237,12 @@ export async function advanceKitchen(orderId: string, restaurantId: string, acto
 export async function addPayment(orderId: string, restaurantId: string, method: PaymentMethod, amount: number, reference: string | null) {
   const order = await OrderModel.findOne({ _id: orderId, restaurantId });
   if (!order) throw new ApiError(404, 'Order not found');
+  if (order.status === 'cancelled') throw new ApiError(400, 'Cannot pay a cancelled order');
   const paid = order.payments.reduce((sum, p) => sum + Number(p.amount), 0);
-  if (amount <= 0) throw new ApiError(400, 'Payment amount must be positive');
+  if (!(amount > 0)) throw new ApiError(400, 'Payment amount must be positive');
+  const remaining = Number(order.total) - paid;
+  if (remaining <= 0) throw new ApiError(400, 'Order is already fully paid');
+  if (amount > remaining) throw new ApiError(400, 'Payment exceeds the remaining balance');
   order.payments.push({ method, amount, reference });
   if (paid + amount >= order.total) {
     order.status = 'paid';

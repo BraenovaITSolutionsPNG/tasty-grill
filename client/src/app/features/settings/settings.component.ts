@@ -3,11 +3,12 @@ import { NgIf } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { Restaurant } from '../../core/models';
+import { IconComponent } from '../../shared/icon.component';
 
 @Component({
   selector: 'kai-settings',
   standalone: true,
-  imports: [NgIf, FormsModule],
+  imports: [NgIf, FormsModule, IconComponent],
   template: `
     <div style="max-width:640px">
       <h1 style="font-size:24px">Settings</h1>
@@ -28,7 +29,7 @@ import { Restaurant } from '../../core/models';
           <div style="flex:1"><label>Kina per point</label><input class="input" type="number" [(ngModel)]="form.loyaltyKinaPerPoint" /></div>
           <div style="flex:1"><label>Min points to redeem</label><input class="input" type="number" [(ngModel)]="form.loyaltyMinPointsRedeem" /></div>
         </div>
-        <p class="saved" *ngIf="saved()">Saved ✓</p>
+        <p class="saved" *ngIf="saved()">Saved <kai-icon name="check"></kai-icon></p>
         <button class="btn btn-primary" style="margin-top:16px" (click)="save()">Save settings</button>
       </div>
     </div>

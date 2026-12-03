@@ -1,8 +1,9 @@
+import type { ClientSession } from 'mongoose';
 import { OrderCounterModel } from '../models/index.js';
 import { todayKey } from './format.js';
 
 // Atomically returns the next per-restaurant, per-day order number.
-export async function nextOrderNumber(restaurantId: string): Promise<number> {
+export async function nextOrderNumber(restaurantId: string, session?: ClientSession): Promise<number> {
   const day = todayKey();
   const counter = await OrderCounterModel.findOneAndUpdate(
     { restaurantId },
@@ -20,7 +21,7 @@ export async function nextOrderNumber(restaurantId: string): Promise<number> {
         },
       },
     ],
-    { new: true, upsert: true },
+    { new: true, upsert: true, ...(session ? { session } : {}) },
   );
   return counter?.lastNumber ?? 1;
 }

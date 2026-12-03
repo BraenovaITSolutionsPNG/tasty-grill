@@ -40,6 +40,7 @@ tablesRouter.post(
 // PUT /api/tables/:id
 tablesRouter.put(
   '/:id',
+  requireRole('owner', 'manager'),
   asyncHandler(async (req, res) => {
     const update: Record<string, unknown> = {};
     for (const key of ['label', 'status', 'capacity', 'positionX', 'positionY'] as const) {

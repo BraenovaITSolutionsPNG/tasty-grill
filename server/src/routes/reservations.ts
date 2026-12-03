@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { ReservationModel } from '../models/index.js';
 import { asyncHandler, ApiError } from '../middleware/error.js';
-import { requireAuth, loadUser, resolveTenant } from '../middleware/auth.js';
+import { requireAuth, loadUser, resolveTenant, requireRole } from '../middleware/auth.js';
 import { serialize } from '../utils/serialize.js';
 
 export const reservationsRouter = Router();
@@ -22,6 +22,7 @@ reservationsRouter.get(
 
 reservationsRouter.post(
   '/',
+  requireRole('owner', 'manager'),
   asyncHandler(async (req, res) => {
     const customerName = String(req.body.customerName ?? '').trim();
     if (!customerName) throw new ApiError(400, 'Customer name is required');
@@ -45,6 +46,7 @@ reservationsRouter.post(
 
 reservationsRouter.put(
   '/:id',
+  requireRole('owner', 'manager'),
   asyncHandler(async (req, res) => {
     const update: Record<string, unknown> = {};
     for (const key of ['tableId', 'customerName', 'customerPhone', 'customerEmail', 'partySize', 'reservationDate', 'reservationTime', 'durationMinutes', 'status', 'notes'] as const) {
@@ -62,6 +64,7 @@ reservationsRouter.put(
 
 reservationsRouter.delete(
   '/:id',
+  requireRole('owner', 'manager'),
   asyncHandler(async (req, res) => {
     await ReservationModel.findOneAndDelete({
       _id: req.params.id,

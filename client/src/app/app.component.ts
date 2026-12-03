@@ -1,12 +1,13 @@
 import { Component, inject } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth.service';
+import { DialogHostComponent } from './shared/dialog-host.component';
 
 @Component({
   selector: 'tasty-root',
   standalone: true,
-  imports: [RouterOutlet],
-  template: '<router-outlet />',
+  imports: [RouterOutlet, DialogHostComponent],
+  template: '<router-outlet /><kai-dialog-host />',
 })
 export class AppComponent {
   private auth = inject(AuthService);

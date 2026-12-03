@@ -2,10 +2,11 @@ import { Router } from 'express';
 import { PromotionModel } from '../models/index.js';
 import { asyncHandler, ApiError } from '../middleware/error.js';
 import { requireAuth, loadUser, resolveTenant, requireRole } from '../middleware/auth.js';
+import { requirePlan } from '../middleware/plan.js';
 import { serialize } from '../utils/serialize.js';
 
 export const promotionsRouter = Router();
-promotionsRouter.use(requireAuth, loadUser, resolveTenant);
+promotionsRouter.use(requireAuth, loadUser, resolveTenant, requirePlan('/promotions'));
 
 promotionsRouter.get(
   '/',

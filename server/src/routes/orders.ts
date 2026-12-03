@@ -1,10 +1,9 @@
 import { Router } from 'express';
-import { OrderModel } from '../models/index.js';
+import { OrderModel, DiningTableModel } from '../models/index.js';
 import { asyncHandler, ApiError } from '../middleware/error.js';
 import { requireAuth, loadUser, resolveTenant, requireRole } from '../middleware/auth.js';
 import { serialize } from '../utils/serialize.js';
 import { createOrder, addPayment } from '../services/orders.js';
-import { todayKey } from '../utils/format.js';
 import type { OrderType, PaymentMethod } from '../models/enums.js';
 
 export const ordersRouter = Router();
@@ -80,15 +79,30 @@ ordersRouter.patch(
   '/:id/status',
   requireRole('owner', 'manager', 'cashier', 'waiter'),
   asyncHandler(async (req, res) => {
-    const allowed = ['open', 'sent_to_kitchen', 'preparing', 'ready', 'served', 'paid', 'cancelled'];
+    const allowed = ['open', 'sent_to_kitchen', 'preparing', 'ready', 'served', 'cancelled'];
     const status = String(req.body.status ?? '');
+    if (status === 'paid') throw new ApiError(400, 'Record payment via the payments endpoint to mark an order paid');
     if (!allowed.includes(status)) throw new ApiError(400, 'Invalid status');
+
+    const existing = await OrderModel.findOne({
+      _id: req.params.id,
+      restaurantId: req.tenant!.restaurantId,
+    }).lean();
+    if (!existing) throw new ApiError(404, 'Order not found');
+
     const order = await OrderModel.findOneAndUpdate(
       { _id: req.params.id, restaurantId: req.tenant!.restaurantId },
       { $set: { status, updatedAt: new Date() } },
       { new: true },
     ).lean();
-    if (!order) throw new ApiError(404, 'Order not found');
+
+    // Free the table when a dine-in order is cancelled.
+    if (status === 'cancelled' && existing.orderType === 'dine_in' && existing.tableId) {
+      await DiningTableModel.updateOne(
+        { _id: existing.tableId, restaurantId: req.tenant!.restaurantId },
+        { $set: { status: 'available' } },
+      );
+    }
     res.json(serialize(order));
   }),
 );

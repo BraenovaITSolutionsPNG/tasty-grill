@@ -6,10 +6,11 @@ import {
 } from '../models/index.js';
 import { asyncHandler, ApiError } from '../middleware/error.js';
 import { requireAuth, loadUser, resolveTenant, requireRole } from '../middleware/auth.js';
+import { requirePlan } from '../middleware/plan.js';
 import { serialize } from '../utils/serialize.js';
 
 export const loyaltyRouter = Router();
-loyaltyRouter.use(requireAuth, loadUser, resolveTenant);
+loyaltyRouter.use(requireAuth, loadUser, resolveTenant, requirePlan('/loyalty'));
 
 // GET /api/loyalty/customers
 loyaltyRouter.get(
@@ -106,13 +107,13 @@ loyaltyRouter.post(
     if (points < Number(restaurant.loyaltyMinPointsRedeem ?? 100)) {
       throw new ApiError(400, 'Not enough points to redeem');
     }
-    const customer = await CustomerModel.findOne({
-      _id: customerId,
-      restaurantId: req.tenant!.restaurantId,
-    }).lean();
-    if (!customer || customer.loyaltyPoints < points) throw new ApiError(400, 'Insufficient points');
-    const balance = customer.loyaltyPoints - points;
-    await CustomerModel.updateOne({ _id: customer._id }, { $set: { loyaltyPoints: balance } });
+    const customer = await CustomerModel.findOneAndUpdate(
+      { _id: customerId, restaurantId: req.tenant!.restaurantId, loyaltyPoints: { $gte: points } },
+      { $inc: { loyaltyPoints: -points } },
+      { new: true },
+    ).lean();
+    if (!customer) throw new ApiError(400, 'Insufficient points');
+    const balance = customer.loyaltyPoints;
     await LoyaltyTransactionModel.create({
       restaurantId: req.tenant!.restaurantId,
       customerId: customer._id,

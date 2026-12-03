@@ -1,10 +1,17 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import { StaffModel, UserModel } from '../models/index.js';
+import { StaffModel, UserModel, RestaurantModel, BusinessModel } from '../models/index.js';
 import { asyncHandler, ApiError } from '../middleware/error.js';
 import { requireAuth, loadUser, resolveTenant, requireRole } from '../middleware/auth.js';
 import { serialize } from '../utils/serialize.js';
-import { STAFF_ROLES, type StaffRole } from '../models/enums.js';
+import { STAFF_ROLES, type StaffRole, type PlanName } from '../models/enums.js';
+import { isRoleAllowedForPlan } from '../utils/plans.js';
+
+async function currentPlan(restaurantId: string): Promise<PlanName> {
+  const restaurant = await RestaurantModel.findById(restaurantId).lean();
+  const business = restaurant ? await BusinessModel.findById(restaurant.businessId).lean() : null;
+  return (business?.plan as PlanName) ?? 'starter';
+}
 
 export const staffRouter = Router();
 staffRouter.use(requireAuth, loadUser, resolveTenant);
@@ -46,6 +53,10 @@ staffRouter.post(
     if (!email || !fullName) throw new ApiError(400, 'Email and full name are required');
     if (!STAFF_ROLES.includes(role) || role === 'owner') throw new ApiError(400, 'Invalid role');
     if (password && password.length < 8) throw new ApiError(400, 'Password must be at least 8 characters');
+    const plan = await currentPlan(req.tenant!.restaurantId);
+    if (!isRoleAllowedForPlan(role, plan)) {
+      throw new ApiError(400, `The ${role} role is not available on the ${plan} plan`);
+    }
 
     let user = await UserModel.findOne({ email });
     if (!user) {
@@ -72,6 +83,10 @@ staffRouter.put(
     if (req.body.role !== undefined) {
       const role = String(req.body.role) as StaffRole;
       if (!STAFF_ROLES.includes(role)) throw new ApiError(400, 'Invalid role');
+      const plan = await currentPlan(req.tenant!.restaurantId);
+      if (role !== 'owner' && !isRoleAllowedForPlan(role, plan)) {
+        throw new ApiError(400, `The ${role} role is not available on the ${plan} plan`);
+      }
       update.role = role;
     }
     if (req.body.isActive !== undefined) update.isActive = req.body.isActive;
