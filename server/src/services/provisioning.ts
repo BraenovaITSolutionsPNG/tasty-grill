@@ -101,7 +101,7 @@ export async function provisionTenant(input: ProvisionInput): Promise<ProvisionR
             price: item.price,
             sortOrder: ++itemSort,
           })),
-          { session },
+          { session, ordered: true },
         );
       }
 

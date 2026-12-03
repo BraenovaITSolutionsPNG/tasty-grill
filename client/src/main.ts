@@ -11,3 +11,10 @@ bootstrapApplication(AppComponent, {
     provideHttpClient(withInterceptors([authInterceptor])),
   ],
 }).catch((err) => console.error(err));
+
+// Register the PWA service worker for offline support.
+if ('serviceWorker' in navigator && (window as { isSecureContext?: boolean }).isSecureContext) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch((err) => console.error('SW registration failed', err));
+  });
+}

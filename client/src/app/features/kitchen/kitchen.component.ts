@@ -1,6 +1,8 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, OnDestroy, inject, signal } from '@angular/core';
 import { NgIf, NgFor } from '@angular/common';
+import { io, Socket } from 'socket.io-client';
 import { ApiService } from '../../core/api.service';
+import { AuthService } from '../../core/auth.service';
 import { Order } from '../../core/models';
 import { formatKina } from '../../core/format';
 
@@ -12,7 +14,7 @@ type Column = 'open' | 'preparing' | 'ready';
   imports: [NgIf, NgFor],
   template: `
     <div class="row spread" style="margin-bottom:16px">
-      <h1 style="margin:0">Kitchen Display</h1>
+      <h1 style="margin:0">Kitchen Display <span class="live" [class.on]="live()">● {{ live() ? 'Live' : 'Offline' }}</span></h1>
       <button class="btn" (click)="load()">Refresh</button>
     </div>
     <div class="board">
@@ -42,15 +44,38 @@ type Column = 'open' | 'preparing' | 'ready';
     .ticket { padding: 12px; margin-bottom: 12px; }
     .ticket ul { margin: 8px 0; padding-left: 18px; }
     .small { padding: 4px 10px; font-size: 12px; }
+    .live { font-size: 12px; font-weight: 600; color: var(--muted); }
+    .live.on { color: var(--success); }
   `],
 })
-export class KitchenComponent implements OnInit {
+export class KitchenComponent implements OnInit, OnDestroy {
   private api = inject(ApiService);
+  private auth = inject(AuthService);
   orders = signal<Order[]>([]);
   columns: Column[] = ['open', 'preparing', 'ready'];
   money = formatKina;
+  live = signal(false);
+  private socket?: Socket;
 
-  ngOnInit(): void { this.load(); }
+  ngOnInit(): void {
+    this.load();
+    this.connect();
+  }
+
+  ngOnDestroy(): void {
+    this.socket?.disconnect();
+  }
+
+  private connect(): void {
+    const token = this.auth.token();
+    const restaurantId = this.auth.activeRestaurantId();
+    if (!token || !restaurantId) return;
+    this.socket = io({ auth: { token, restaurantId } });
+    this.socket.on('connect', () => this.live.set(true));
+    this.socket.on('disconnect', () => this.live.set(false));
+    this.socket.on('order:updated', () => this.load());
+  }
+
   load(): void { this.api.get<Order[]>('/api/kitchen').subscribe((o) => this.orders.set(o)); }
 
   inCol(col: Column): Order[] {

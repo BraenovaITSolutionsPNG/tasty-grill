@@ -1,6 +1,7 @@
 import { Component, OnInit, inject, signal } from '@angular/core';
 import { NgIf, NgFor } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { HttpClient } from '@angular/common/http';
 import { ApiService } from '../../core/api.service';
 import { Business } from '../../core/models';
 import { formatKina, formatDate } from '../../core/format';
@@ -88,6 +89,9 @@ const BANKS = ['bsp', 'kina_bank', 'anz', 'westpac', 'other'];
         </div>
         <label>Reference / deposit number</label>
         <input class="input" [(ngModel)]="reference" />
+        <label>Proof of payment (screenshot / receipt)</label>
+        <input class="input" type="file" accept="image/*" (change)="onFile($event)" />
+        <p class="muted" *ngIf="proofUrl()">Attached ✓</p>
         <p class="error" *ngIf="error()">{{ error() }}</p>
         <button class="btn btn-primary" style="margin-top:14px" (click)="submit()">Submit for approval</button>
         <p class="saved" *ngIf="saved()">Submitted ✓</p>
@@ -119,6 +123,7 @@ const BANKS = ['bsp', 'kina_bank', 'anz', 'westpac', 'other'];
 })
 export class SubscriptionComponent implements OnInit {
   private api = inject(ApiService);
+  private http = inject(HttpClient);
   business = signal<Business | null>(null);
   payments = signal<SubPayment[]>([]);
   plan = 'starter';
@@ -126,12 +131,25 @@ export class SubscriptionComponent implements OnInit {
   method = 'bank_transfer';
   bank = 'bsp';
   reference = '';
+  proofUrl = signal<string | null>(null);
   error = signal<string | null>(null);
   saved = signal(false);
   methods = METHODS;
   banks = BANKS;
   money = formatKina;
   date = formatDate;
+
+  onFile(event: Event): void {
+    const input = event.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    const fd = new FormData();
+    fd.append('file', file);
+    this.http.post<{ url: string }>('/api/upload', fd).subscribe({
+      next: (r) => this.proofUrl.set(r.url),
+      error: (e) => this.error.set(e.error?.error ?? 'Upload failed'),
+    });
+  }
 
   ngOnInit(): void { this.load(); }
   load(): void {
@@ -151,8 +169,9 @@ export class SubscriptionComponent implements OnInit {
     this.api.post('/api/subscriptions/me/payments', {
       amount: this.price(), method: this.method,
       bank: this.isTransfer() ? this.bank : null, reference: this.reference,
+      proofUrl: this.proofUrl(),
     }).subscribe({
-      next: () => { this.saved.set(true); this.reference = ''; this.load(); setTimeout(() => this.saved.set(false), 2500); },
+      next: () => { this.saved.set(true); this.reference = ''; this.proofUrl.set(null); this.load(); setTimeout(() => this.saved.set(false), 2500); },
       error: (e) => this.error.set(e.error?.error ?? 'Failed'),
     });
   }

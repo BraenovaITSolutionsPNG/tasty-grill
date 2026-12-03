@@ -96,7 +96,7 @@ export async function resolveTenant(req: Request, res: Response, next: NextFunct
     return;
   }
 
-  let membership = requested
+  const membership = requested
     ? memberships.find((m) => String(m.restaurantId) === requested)
     : memberships[0];
 

@@ -2,10 +2,14 @@ import express from 'express';
 import cors from 'cors';
 import path from 'node:path';
 import fs from 'node:fs';
+import http from 'node:http';
 import { fileURLToPath } from 'node:url';
+import { Server as SocketIOServer } from 'socket.io';
+import jwt from 'jsonwebtoken';
 import { env, assertEnv } from './config/env.js';
 import { connectDb } from './config/db.js';
 import { errorHandler, notFound } from './middleware/error.js';
+import { setIo } from './realtime.js';
 
 import { authRouter } from './routes/auth.js';
 import { categoriesRouter } from './routes/categories.js';
@@ -85,7 +89,29 @@ async function main() {
   app.use(notFound);
   app.use(errorHandler);
 
-  app.listen(env.port, () => {
+  const server = http.createServer(app);
+  const io = new SocketIOServer(server, { cors: { origin: '*' } });
+  setIo(io);
+
+  // Authenticated clients join their restaurant's room to receive order updates.
+  io.use((socket, next) => {
+    const token = socket.handshake.auth?.token as string | undefined;
+    const restaurantId = socket.handshake.auth?.restaurantId as string | undefined;
+    if (!token || !restaurantId) return next(new Error('unauthorized'));
+    try {
+      const payload = jwt.verify(token, env.jwtSecret) as { sub: string };
+      socket.data.userId = payload.sub;
+      socket.data.restaurantId = restaurantId;
+      next();
+    } catch {
+      next(new Error('unauthorized'));
+    }
+  });
+  io.on('connection', (socket) => {
+    socket.join(`restaurant:${socket.data.restaurantId}`);
+  });
+
+  server.listen(env.port, () => {
     console.log(`[server] KAI POS API listening on http://localhost:${env.port}`);
   });
 }

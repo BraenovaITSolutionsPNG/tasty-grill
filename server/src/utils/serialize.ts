@@ -1,5 +1,4 @@
 // Converts Mongoose documents (with _id/__v) into plain API objects using `id`.
-// eslint-disable-next-line @typescript-eslint/no-explicit-any
 export function serialize<T = any>(doc: unknown): T {
   if (Array.isArray(doc)) {
     return doc.map((d) => serialize(d)) as unknown as T;

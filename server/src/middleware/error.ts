@@ -12,7 +12,6 @@ export function notFound(req: Request, res: Response): void {
   res.status(404).json({ error: `Route not found: ${req.method} ${req.path}` });
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 export function errorHandler(err: unknown, req: Request, res: Response, _next: NextFunction): void {
   if (err instanceof ApiError) {
     res.status(err.status).json({ error: err.message });

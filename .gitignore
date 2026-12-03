@@ -32,6 +32,9 @@ data/
 *.db-wal
 *.db-shm
 
+# runtime uploads (created by the server at runtime)
+server/uploads/
+
 # editors
 .vscode/
 .idea/

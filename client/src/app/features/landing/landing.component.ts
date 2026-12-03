@@ -44,6 +44,21 @@ import { ApiService } from '../../core/api.service';
         </div>
       </section>
 
+      <section class="steps" id="how">
+        <h2>How it works</h2>
+        <div class="grid steps-grid">
+          <div class="kai-card step"><div class="num">1</div><h3>Sign up</h3><p>Create your account and your first restaurant is provisioned instantly with a starter menu.</p></div>
+          <div class="kai-card step"><div class="num">2</div><h3>Activate</h3><p>Submit your subscription payment. An admin approves it and your dashboard unlocks.</p></div>
+          <div class="kai-card step"><div class="num">3</div><h3>Start selling</h3><p>Ring up sales, manage tables and the kitchen, and watch your reports in real time.</p></div>
+        </div>
+      </section>
+
+      <section class="cta-band">
+        <h2>Ready to modernise your restaurant?</h2>
+        <p class="lead">Join KAI POS and run everything from one simple dashboard.</p>
+        <a class="btn btn-primary big" routerLink="/signup">Start your free trial</a>
+      </section>
+
       <section class="pricing" id="pricing">
         <h2>Simple Kina pricing</h2>
         <div class="grid plans">
@@ -104,6 +119,15 @@ import { ApiService } from '../../core/api.service';
     .feat .ico { font-size:28px; }
     .feat h3 { margin:10px 0 6px; }
     .feat p { color: var(--muted); margin:0; }
+    .steps-grid { grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); }
+    .step { padding:20px; }
+    .step .num { width:36px; height:36px; border-radius:999px; background:var(--primary-soft); color:var(--primary-dark); font-weight:700; display:grid; place-items:center; }
+    .step h3 { margin:10px 0 6px; }
+    .step p { color: var(--muted); margin:0; }
+    .cta-band { text-align:center; background: var(--primary); color:#fff; border-radius:16px; padding:40px 20px; margin:20px 0; }
+    .cta-band h2 { color:#fff; }
+    .cta-band .lead { color: rgba(255,255,255,.85); }
+    .cta-band .btn-primary { background:#fff; color:var(--primary-dark); border-color:#fff; }
     .plans { grid-template-columns:repeat(auto-fit,minmax(240px,1fr)); }
     .plan { padding:24px; display:flex; flex-direction:column; gap:8px; }
     .plan.featured { border-color: var(--primary); box-shadow: 0 0 0 2px var(--primary-soft); }

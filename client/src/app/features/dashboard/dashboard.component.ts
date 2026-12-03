@@ -42,11 +42,12 @@ import type { PaymentMethod } from '../../core/models';
     <div class="charts">
       <div class="kai-card chart">
         <h3>Sales — last 7 days</h3>
-        <div class="bars">
-          <div class="bar-col" *ngFor="let d of stats()?.salesTrend">
-            <div class="bar" [style.height.%]="pct(d.total, maxSales)"></div>
-            <div class="bar-x">{{ d.date.slice(5) }}</div>
-          </div>
+        <svg class="linechart" viewBox="0 0 100 100" preserveAspectRatio="none" *ngIf="stats()?.salesTrend?.length">
+          <polygon [attr.points]="areaPoints()" fill="rgba(15,118,110,0.12)" />
+          <polyline [attr.points]="linePoints()" fill="none" stroke="#0f766e" stroke-width="1.5" vector-effect="non-scaling-stroke" />
+        </svg>
+        <div class="xlabels">
+          <span *ngFor="let d of stats()?.salesTrend">{{ d.date.slice(5) }}</span>
         </div>
       </div>
       <div class="kai-card chart">
@@ -103,6 +104,8 @@ import type { PaymentMethod } from '../../core/models';
     .bar { width: 100%; background: var(--primary); border-radius: 6px 6px 0 0; min-height: 2px; transition: height .3s; }
     .bar.alt { background: #0ea5e9; }
     .bar-x { font-size: 10px; color: var(--muted); margin-top: 6px; }
+    .linechart { width: 100%; height: 160px; display: block; }
+    .xlabels { display: flex; justify-content: space-between; font-size: 10px; color: var(--muted); margin-top: 6px; }
   `],
 })
 export class DashboardComponent implements OnInit {
@@ -126,5 +129,22 @@ export class DashboardComponent implements OnInit {
   }
   pct(value: number, max: number): number {
     return max > 0 ? Math.round((value / max) * 100) : 0;
+  }
+
+  private chartPoints(): string {
+    const data = this.stats()?.salesTrend ?? [];
+    const max = this.maxSales;
+    const n = data.length;
+    if (n === 0) return '';
+    return data
+      .map((d, i) => `${(i / (n - 1 || 1)) * 100},${100 - (d.total / max) * 100}`)
+      .join(' ');
+  }
+  linePoints(): string {
+    return this.chartPoints();
+  }
+  areaPoints(): string {
+    const pts = this.chartPoints();
+    return pts ? `0,100 ${pts} 100,100` : '';
   }
 }

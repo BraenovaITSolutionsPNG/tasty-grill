@@ -12,6 +12,7 @@ import {
 import { ApiError } from '../middleware/error.js';
 import { nextOrderNumber } from '../utils/orderNumber.js';
 import { PAYMENT_METHODS } from '../utils/format.js';
+import { emitOrderUpdate } from '../realtime.js';
 
 export interface OrderItemInput {
   productId: string;
@@ -150,6 +151,7 @@ export async function createOrder(input: CreateOrderInput) {
 
       created = { ...order.toObject(), id: String(order._id) };
     });
+    emitOrderUpdate(input.restaurantId);
     return created!;
   } finally {
     await session.endSession();
@@ -189,6 +191,7 @@ export async function advanceKitchen(orderId: string, restaurantId: string, acto
   }
   order.updatedAt = new Date();
   await order.save();
+  emitOrderUpdate(restaurantId);
 
   if (action === 'ready') {
     const table = order.tableId ? await DiningTableModel.findById(order.tableId).lean() : null;
