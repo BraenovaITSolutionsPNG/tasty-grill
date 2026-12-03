@@ -1,9 +1,14 @@
 // Tasty Grill service worker — offline app shell.
-const CACHE = 'tasty-grill-v1';
-const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/assets/icon.svg'];
+const CACHE = 'tasty-grill-v2';
+const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/assets/favicon.png', '/assets/logo.png'];
 
 self.addEventListener('install', (event) => {
-  event.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting()));
+  // Cache each shell file independently so one missing file can't abort install.
+  event.waitUntil(
+    caches.open(CACHE).then((cache) =>
+      Promise.allSettled(SHELL.map((url) => cache.add(url))),
+    ).then(() => self.skipWaiting()),
+  );
 });
 
 self.addEventListener('activate', (event) => {
