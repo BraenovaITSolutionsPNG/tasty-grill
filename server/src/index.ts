@@ -1,0 +1,96 @@
+import express from 'express';
+import cors from 'cors';
+import path from 'node:path';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import { env, assertEnv } from './config/env.js';
+import { connectDb } from './config/db.js';
+import { errorHandler, notFound } from './middleware/error.js';
+
+import { authRouter } from './routes/auth.js';
+import { categoriesRouter } from './routes/categories.js';
+import { productsRouter } from './routes/products.js';
+import { tablesRouter } from './routes/tables.js';
+import { ordersRouter } from './routes/orders.js';
+import { kitchenRouter } from './routes/kitchen.js';
+import { dashboardRouter } from './routes/dashboard.js';
+import { restaurantsRouter } from './routes/restaurants.js';
+import { inventoryRouter } from './routes/inventory.js';
+import { recipesRouter } from './routes/recipes.js';
+import { shiftsRouter } from './routes/shifts.js';
+import { cashupRouter } from './routes/cashup.js';
+import { staffRouter } from './routes/staff.js';
+import { reportsRouter } from './routes/reports.js';
+import { loyaltyRouter } from './routes/loyalty.js';
+import { reservationsRouter } from './routes/reservations.js';
+import { promotionsRouter } from './routes/promotions.js';
+import { accountingRouter } from './routes/accounting.js';
+import { onlineOrderSettingsRouter } from './routes/online-order-settings.js';
+import { digitalMenuRouter } from './routes/digital-menu.js';
+import { yearEndCloseRouter } from './routes/year-end-close.js';
+import { publicRouter } from './routes/public.js';
+import { siteContentRouter } from './routes/site-content.js';
+import { uploadsRouter } from './routes/uploads.js';
+import { notificationsRouter, messagesRouter } from './routes/notifications.js';
+import { adminRouter } from './routes/admin.js';
+import { subscriptionsRouter } from './routes/subscriptions.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+
+async function main() {
+  assertEnv();
+  await connectDb();
+
+  const app = express();
+  app.use(cors());
+  app.use(express.json({ limit: '2mb' }));
+  app.use(express.urlencoded({ extended: true }));
+
+  // Serve uploaded images.
+  const uploadsDir = path.resolve(__dirname, '../uploads');
+  if (!fs.existsSync(uploadsDir)) fs.mkdirSync(uploadsDir, { recursive: true });
+  app.use('/uploads', express.static(uploadsDir));
+
+  app.get('/api/health', (_req, res) => res.json({ ok: true }));
+
+  app.use('/api/auth', authRouter);
+  app.use('/api/categories', categoriesRouter);
+  app.use('/api/products', productsRouter);
+  app.use('/api/tables', tablesRouter);
+  app.use('/api/orders', ordersRouter);
+  app.use('/api/kitchen', kitchenRouter);
+  app.use('/api/dashboard', dashboardRouter);
+  app.use('/api/restaurants', restaurantsRouter);
+  app.use('/api/inventory', inventoryRouter);
+  app.use('/api/recipes', recipesRouter);
+  app.use('/api/shifts', shiftsRouter);
+  app.use('/api/cashup', cashupRouter);
+  app.use('/api/staff', staffRouter);
+  app.use('/api/reports', reportsRouter);
+  app.use('/api/loyalty', loyaltyRouter);
+  app.use('/api/reservations', reservationsRouter);
+  app.use('/api/promotions', promotionsRouter);
+  app.use('/api/accounting', accountingRouter);
+  app.use('/api/online-order-settings', onlineOrderSettingsRouter);
+  app.use('/api/digital-menu', digitalMenuRouter);
+  app.use('/api/year-end-close', yearEndCloseRouter);
+  app.use('/api/public', publicRouter);
+  app.use('/api/site-content', siteContentRouter);
+  app.use('/api/upload', uploadsRouter);
+  app.use('/api/notifications', notificationsRouter);
+  app.use('/api/messages', messagesRouter);
+  app.use('/api/admin', adminRouter);
+  app.use('/api/subscriptions', subscriptionsRouter);
+
+  app.use(notFound);
+  app.use(errorHandler);
+
+  app.listen(env.port, () => {
+    console.log(`[server] KAI POS API listening on http://localhost:${env.port}`);
+  });
+}
+
+main().catch((err) => {
+  console.error('[fatal] failed to start server', err);
+  process.exit(1);
+});

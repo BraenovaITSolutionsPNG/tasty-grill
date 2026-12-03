@@ -1,9 +1,44 @@
-<!-- BEGIN:nextjs-agent-rules -->
+# KAI POS — MEAN Stack
 
-# This is NOT the Next.js you know
+This project is a **MEAN** application:
 
-This version has breaking changes — APIs, conventions, and file structure may all differ from your training data. Read the relevant guide in `node_modules/next/dist/docs/` (resolved from this file's directory; in monorepos the `next` package may not be visible from the repo root) before writing any code. Heed deprecation notices.
+- **M**ongoDB (Mongoose ODM)
+- **E**xpress (Node.js REST API)
+- **A**ngular (frontend SPA)
+- **N**ode.js
 
-This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
+## Layout
 
-<!-- END:nextjs-agent-rules -->
+```
+server/    Express + Mongoose API (TypeScript)
+client/    Angular application (TypeScript)
+```
+
+## Getting started
+
+```bash
+npm install
+cp .env.example .env        # then edit MONGODB_URI / JWT_SECRET
+npm run seed                # optional demo tenant + starter menu
+npm run dev                 # server on :4000, Angular on :4200
+```
+
+## Scripts
+
+```bash
+npm run dev          # run server + client together
+npm run dev:server   # API only (http://localhost:4000)
+npm run dev:client   # Angular only (http://localhost:4200)
+npm run build        # build both
+npm run start        # serve the built API
+npm run seed         # seed demo data
+npm run lint         # lint both workspaces
+```
+
+## Domain notes
+
+- Multi-tenant: every restaurant-scoped document carries `restaurantId`; the API
+  scopes every query to the signed-in user's active staff memberships.
+- Currency is **PGK (Kina)** with a `K` prefix everywhere.
+- Auth is **JWT + bcrypt**; the token is sent as a Bearer token by the Angular
+  HTTP interceptor.

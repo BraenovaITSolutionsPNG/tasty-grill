@@ -1,0 +1,60 @@
+import { Component, OnInit, inject, signal } from '@angular/core';
+import { NgIf, NgFor } from '@angular/common';
+import { ApiService } from '../../core/api.service';
+import { AuthService } from '../../core/auth.service';
+import { Category, Product, Promotion, DiningTable } from '../../core/models';
+import { formatKina } from '../../core/format';
+
+@Component({
+  selector: 'kai-digital-menu',
+  standalone: true,
+  imports: [NgIf, NgFor],
+  template: `
+    <div class="row spread" style="margin-bottom:16px">
+      <h1 style="margin:0">Digital Menu</h1>
+      <a class="btn btn-primary" [href]="menuUrl()" target="_blank">Open public menu ↗</a>
+    </div>
+    <div class="kai-card" style="padding:16px">
+      <div class="row" style="flex-wrap:wrap; gap:8px" *ngIf="categories().length">
+        <span class="badge" *ngFor="let c of categories()">{{ c.name }}</span>
+      </div>
+      <div class="menu-grid">
+        <div class="kai-card menu-item" *ngFor="let p of products()">
+          <div class="menu-img" *ngIf="p.imageUrl; else ph" [style.background-image]="'url(' + p.imageUrl + ')'"></div>
+          <ng-template #ph><div class="menu-img placeholder">🍽</div></ng-template>
+          <div style="padding:10px">
+            <div class="row spread"><strong>{{ p.name }}</strong><span>{{ money(p.price) }}</span></div>
+            <div class="muted" *ngIf="p.ingredients">{{ p.ingredients }}</div>
+          </div>
+        </div>
+      </div>
+      <p class="muted" *ngIf="products().length === 0">No products yet.</p>
+    </div>
+  `,
+  styles: [`
+    h1 { font-size: 24px; }
+    .menu-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; margin-top: 16px; }
+    .menu-item { overflow: hidden; }
+    .menu-img { height: 100px; background-size: cover; background-position: center; display: grid; place-items: center; font-size: 24px; }
+    .menu-img.placeholder { background: var(--bg); }
+  `],
+})
+export class DigitalMenuComponent implements OnInit {
+  private api = inject(ApiService);
+  private auth = inject(AuthService);
+  categories = signal<Category[]>([]);
+  products = signal<Product[]>([]);
+  restaurantId = signal<string | null>(null);
+  money = formatKina;
+
+  ngOnInit(): void {
+    this.api.get<{ categories: Category[]; products: Product[] }>('/api/digital-menu').subscribe({
+      next: (d) => { this.categories.set(d.categories); this.products.set(d.products.filter((p) => p.isActive)); },
+    });
+    this.restaurantId.set(this.auth.activeRestaurantId());
+  }
+  menuUrl(): string {
+    const id = this.restaurantId();
+    return id ? `/menu/${id}` : '#';
+  }
+}

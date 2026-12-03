@@ -1,85 +1,78 @@
 # KAI POS
 
-**Restaurant management platform for Papua New Guinea** — built by [Amuna IT Solutions].
+**Restaurant management platform for Papua New Guinea** — built by Amuna IT Solutions.
 
-Phase 1 covers: authentication, restaurant auto-provisioning, Products & Categories CRUD, the POS/sales screen with cart & payments (Cash / EFTPOS / Bank Transfer / BSP / Kina Bank / ANZ / Westpac / Other), receipt printing, an orders list, a sales dashboard, and PWA install support. All money is formatted in **PGK (Kina, `K` prefix)**.
+KAI POS is a multi-tenant, cloud-connected restaurant operating system. It covers
+authentication, restaurant auto-provisioning, Products & Categories, the POS/sales
+screen with cart & payments (Cash / EFTPOS / Bank Transfer / BSP / Kina Bank / ANZ /
+Westpac / Other), receipt printing, orders, a sales dashboard, tables, kitchen
+display, inventory & recipes, shifts, cashup, staff roles, reports, loyalty,
+reservations, promotions, a digital menu, online ordering, accounting, year-end
+close, and a platform admin console. All money is formatted in **PGK (Kina, `K` prefix)**.
 
-## Tech stack
+## Tech stack (MEAN)
 
-- Next.js 16 (App Router) + TypeScript
-- Supabase (Postgres, Auth, RLS)
-- Tailwind CSS v4 + shadcn/ui
-- Recharts
-- PWA (service worker + web app manifest)
+- **MongoDB** + **Mongoose** (database)
+- **Express** + **Node.js** (REST API, TypeScript)
+- **Angular** (frontend SPA, TypeScript)
+- Auth: **JWT + bcrypt** (Bearer token + `x-restaurant-id` tenant header)
+
+## Layout
+
+```
+server/    Express + Mongoose API (TypeScript)
+client/    Angular application (TypeScript)
+```
 
 ## Getting started
 
-### With a Supabase database
-
-1. **Create a Supabase project** at [supabase.com](https://supabase.com).
-2. Open the **SQL editor** and run the file `supabase/schema.sql`. It creates all Phase 1 tables, Row Level Security policies, a sign-up trigger that auto-creates each tenant's business + restaurant + owner staff + a starter menu, and the `create_order` RPC.
-3. Get your project **URL** and **anon key** from Project Settings → API.
-4. Copy the environment template and fill it in:
-
-   ```bash
-   cp .env.example .env.local
-   ```
-
-   ```
-   NEXT_PUBLIC_SUPABASE_URL=https://YOUR-PROJECT.supabase.co
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=YOUR-ANON-KEY
-   ```
-
-5. (Recommended for a frictionless demo) In Supabase → Authentication → Providers → Email, turn **off "Confirm email"** so sign-ups are immediately active.
-6. Run it:
-
-   ```bash
-   npm install
-   npm run dev        # http://localhost:3000
-   ```
-
-7. Sign up with your name + business name. Your first cafe, a starter menu and an owner account are created automatically — go straight to **POS**.
-
-> The app redirects unauthenticated visitors to `/login` and blocks access to dashboard routes until you add your Supabase credentials.
-
-## Routes
-
-| Route | Purpose |
-|---|---|
-| `/login`, `/signup` | Auth with Supabase (email + password) |
-| `/dashboard` | Today's sales, avg order value, 7-day sales trend + orders chart, top products, payment split |
-| `/pos` | Touch-optimised sales screen: category tabs, product grid, cart, payment methods, printable PGK receipt |
-| `/orders` | Order history with status and totals, filterable by date |
-| `/products` | Menu item CRUD (name, Kina price, category, active) |
-| `/categories` | Menu category tabs CRUD |
-| `/settings` | Restaurant name/address and configurable GST rate (default 0%) |
-
-## Database
-
-Multi-tenant by design — every restaurant-scoped row carries `restaurant_id`, and Supabase RLS policies scope every query to the staff rows of the signed-in user. The schema (tables `businesses` → `payments`) is documented in `supabase/schema.sql`.
-
-### Phase 1 data model
-
-```
-businesses → restaurants → staff  (users = auth.users)
-categories → products
-orders → order_items, payments
-tables (provisioned for Phase 2)
+```bash
+npm install
+cp .env.example .env        # then edit MONGODB_URI / JWT_SECRET
+npm run seed                # optional demo tenant + starter menu
+npm run dev                 # server :4000, Angular :4200
 ```
 
-Orders are created with the `create_order(v_restaurant_id, v_created_by, p_items jsonb, v_method)` RPC, which computes subtotal/GST/total, issues the next daily order number, and writes the payment in one transaction.
+### Demo accounts (after `npm run seed`)
 
-## Phase roadmap
-
-- **Done (Phase 1):** Auth, tenant setup, Products/Categories, POS, payments, receipts, orders, dashboard, PGK formatting, PWA.
-- **Next:** Tables/floor plan, Kitchen Display System (real-time), inventory & recipes, cashup, staff roles, subscriptions.
-- **Future:** Online ordering, delivery, reservations, loyalty, QR menus, multi-branch.
+| Role | Email | Password |
+|---|---|---|
+| Platform admin | admin@kai.pos | Admin12345 |
+| Restaurant owner | demo@kai.pos | Demo12345 |
 
 ## Scripts
 
 ```bash
-npm run dev      # development server
-npm run build    # production build
-npm run start    # serve production build
-npm run lint     # eslint
+npm run dev          # run server + client together
+npm run dev:server   # API only (http://localhost:4000)
+npm run dev:client   # Angular only (http://localhost:4200)
+npm run build        # build both
+npm run start        # serve the built API
+npm run seed         # seed demo data
+npm run lint         # lint both workspaces
 ```
+
+## Architecture notes
+
+- **Multi-tenant:** every restaurant-scoped document carries `restaurantId`. The API
+  resolves the signed-in user's active staff membership (via `x-restaurant-id` or the
+  first membership) and scopes every query to it.
+- **Auth:** `POST /api/auth/signup` provisions a business (inactive), restaurant, owner
+  staff and a starter menu; `POST /api/auth/login` returns a JWT. The Angular
+  `authInterceptor` attaches the token and active restaurant header.
+- **Roles & plans:** `owner | manager | cashier | kitchen | waiter`, gated by plan
+  (`starter | business | professional`) on both server and client.
+- **Orders:** created through `POST /api/orders` (POS, payment taken) or
+  `POST /api/public/orders` (self-service/online, unpaid). Per-restaurant daily order
+  numbers come from an atomic counter.
+- **Currency:** PGK (`K` prefix) everywhere.
+
+## API surface (selected)
+
+`/api/auth`, `/api/categories`, `/api/products`, `/api/tables`, `/api/orders`,
+`/api/kitchen`, `/api/dashboard`, `/api/restaurants`, `/api/inventory`, `/api/recipes`,
+`/api/shifts`, `/api/cashup`, `/api/staff`, `/api/reports`, `/api/loyalty`,
+`/api/reservations`, `/api/promotions`, `/api/accounting`, `/api/digital-menu`,
+`/api/online-order-settings`, `/api/year-end-close`, `/api/subscriptions`,
+`/api/notifications`, `/api/messages`, `/api/site-content`, `/api/upload`,
+`/api/admin`, `/api/public`.

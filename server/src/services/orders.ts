@@ -1,0 +1,233 @@
+import mongoose from 'mongoose';
+import {
+  OrderModel,
+  ProductModel,
+  RestaurantModel,
+  DiningTableModel,
+  StaffModel,
+  NotificationModel,
+  type OrderType,
+  type PaymentMethod,
+} from '../models/index.js';
+import { ApiError } from '../middleware/error.js';
+import { nextOrderNumber } from '../utils/orderNumber.js';
+import { PAYMENT_METHODS } from '../utils/format.js';
+
+export interface OrderItemInput {
+  productId: string;
+  quantity: number;
+  notes?: string | null;
+}
+
+export interface CreateOrderInput {
+  restaurantId: string;
+  createdBy: string | null;
+  items: OrderItemInput[];
+  method?: PaymentMethod | null;
+  orderType?: OrderType;
+  tableId?: string | null;
+  source?: 'pos' | 'self_service';
+  customerName?: string | null;
+  customerPhone?: string | null;
+  customerNotes?: string | null;
+  takePayment?: boolean;
+}
+
+// Validates and creates an order (items, totals, payment, table occupancy).
+// When `takePayment` is false the order is created unpaid (online/self-service).
+export async function createOrder(input: CreateOrderInput) {
+  const orderType: OrderType = input.orderType ?? 'dine_in';
+
+  if (orderType === 'dine_in' && !input.tableId) {
+    throw new ApiError(400, 'A table is required for dine-in orders');
+  }
+  if (orderType === 'takeaway' && input.tableId) {
+    throw new ApiError(400, 'Takeaway orders cannot reference a table');
+  }
+  if (!input.items || input.items.length === 0) {
+    throw new ApiError(400, 'At least one order item is required');
+  }
+
+  const restaurant = await RestaurantModel.findById(input.restaurantId).lean();
+  if (!restaurant) throw new ApiError(404, 'Restaurant not found');
+  const taxRate = Number(restaurant.taxRate ?? 0);
+
+  const session = await mongoose.startSession();
+  try {
+    let created: Record<string, unknown> | undefined;
+    await session.withTransaction(async () => {
+      // Resolve products and compute subtotal.
+      const cleanItems: {
+        productId: string;
+        productName: string;
+        quantity: number;
+        unitPrice: number;
+        notes: string | null;
+      }[] = [];
+      let subtotal = 0;
+
+      for (const raw of input.items) {
+        const quantity = Number(raw.quantity);
+        if (!Number.isInteger(quantity) || quantity <= 0) {
+          throw new ApiError(400, 'Order quantities must be positive integers');
+        }
+        const notes = raw.notes ?? null;
+        if (notes && notes.length > 500) {
+          throw new ApiError(400, 'Order item notes are too long');
+        }
+        const product = await ProductModel.findOne({
+          _id: raw.productId,
+          restaurantId: input.restaurantId,
+          isActive: true,
+        })
+          .session(session)
+          .lean();
+        if (!product) {
+          throw new ApiError(400, 'Product is invalid, inactive, or belongs to another restaurant');
+        }
+        subtotal += quantity * Number(product.price);
+        cleanItems.push({
+          productId: String(product._id),
+          productName: product.name,
+          quantity,
+          unitPrice: Number(product.price),
+          notes,
+        });
+      }
+
+      if (input.tableId) {
+        const table = await DiningTableModel.findOne({
+          _id: input.tableId,
+          restaurantId: input.restaurantId,
+        })
+          .session(session)
+          .lean();
+        if (!table) throw new ApiError(400, 'Table not found for this restaurant');
+      }
+
+      const tax = Math.round(subtotal * taxRate) / 100;
+      const total = subtotal + tax;
+
+      const takePayment = input.takePayment !== false;
+      if (takePayment) {
+        if (!input.method || !PAYMENT_METHODS.includes(input.method)) {
+          throw new ApiError(400, 'Unsupported payment method');
+        }
+      }
+
+      const orderNumber = await nextOrderNumber(input.restaurantId);
+
+      const [order] = await OrderModel.create(
+        [
+          {
+            restaurantId: input.restaurantId,
+            tableId: input.tableId || null,
+            orderNumber,
+            status: 'open',
+            orderType,
+            source: input.source ?? 'pos',
+            subtotal,
+            tax,
+            total,
+            createdBy: input.createdBy,
+            customerName: input.customerName ?? null,
+            customerPhone: input.customerPhone ?? null,
+            customerNotes: input.customerNotes ?? null,
+            items: cleanItems.map((i) => ({ ...i, status: 'new' })),
+            payments: takePayment ? [{ method: input.method, amount: total }] : [],
+          },
+        ],
+        { session },
+      );
+
+      if (orderType === 'dine_in' && input.tableId) {
+        await DiningTableModel.updateOne(
+          { _id: input.tableId, restaurantId: input.restaurantId },
+          { $set: { status: 'occupied' } },
+          { session },
+        );
+      }
+
+      created = { ...order.toObject(), id: String(order._id) };
+    });
+    return created!;
+  } finally {
+    await session.endSession();
+  }
+}
+
+// Advances an order through the kitchen pipeline and notifies waiters/cashiers.
+export async function advanceKitchen(orderId: string, restaurantId: string, actorRole: string, action: string) {
+  if (!['preparing', 'ready', 'served'].includes(action)) {
+    throw new ApiError(400, `Invalid action: ${action}`);
+  }
+  if (actorRole !== 'kitchen') {
+    throw new ApiError(403, 'Only kitchen staff can update orders');
+  }
+
+  const order = await OrderModel.findOne({ _id: orderId, restaurantId });
+  if (!order) throw new ApiError(404, 'Order not found or access denied');
+
+  if (action === 'preparing') {
+    order.status = 'preparing';
+    order.items.forEach((i) => {
+      if (i.status === 'new') i.status = 'preparing';
+    });
+  } else if (action === 'ready') {
+    order.status = 'ready';
+    order.items.forEach((i) => {
+      if (i.status === 'new' || i.status === 'preparing') i.status = 'ready';
+    });
+  } else if (action === 'served') {
+    order.status = 'served';
+    order.items.forEach((i) => {
+      i.status = 'ready';
+    });
+    if (order.tableId) {
+      await DiningTableModel.updateOne({ _id: order.tableId, restaurantId }, { $set: { status: 'available' } });
+    }
+  }
+  order.updatedAt = new Date();
+  await order.save();
+
+  if (action === 'ready') {
+    const table = order.tableId ? await DiningTableModel.findById(order.tableId).lean() : null;
+    const msg =
+      `Order #${order.orderNumber}` +
+      (order.orderType === 'takeaway' ? ' is ready for pickup' : ' is ready to serve') +
+      (table ? ` (Table ${table.label})` : '');
+    const candidates = await StaffModel.find({
+      restaurantId,
+      isActive: true,
+      role: { $in: ['waiter', 'cashier'] },
+    }).lean();
+    for (const s of candidates) {
+      const dup = await NotificationModel.exists({
+        userId: s.userId,
+        link: '/orders',
+        message: msg,
+        readAt: null,
+      });
+      if (!dup) {
+        await NotificationModel.create({ userId: s.userId, message: msg, link: '/orders' });
+      }
+    }
+  }
+
+  return order;
+}
+
+// Records an additional payment against an order and marks it paid when covered.
+export async function addPayment(orderId: string, restaurantId: string, method: PaymentMethod, amount: number, reference: string | null) {
+  const order = await OrderModel.findOne({ _id: orderId, restaurantId });
+  if (!order) throw new ApiError(404, 'Order not found');
+  const paid = order.payments.reduce((sum, p) => sum + Number(p.amount), 0);
+  if (amount <= 0) throw new ApiError(400, 'Payment amount must be positive');
+  order.payments.push({ method, amount, reference });
+  if (paid + amount >= order.total) {
+    order.status = 'paid';
+  }
+  order.updatedAt = new Date();
+  await order.save();
+  return order;
+}

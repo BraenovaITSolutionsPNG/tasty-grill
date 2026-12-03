@@ -1,0 +1,70 @@
+import { Router } from 'express';
+import { CashupModel, ShiftModel, OrderModel, ExpenseModel } from '../models/index.js';
+import { asyncHandler, ApiError } from '../middleware/error.js';
+import { requireAuth, loadUser, resolveTenant, requireRole } from '../middleware/auth.js';
+import { serialize } from '../utils/serialize.js';
+
+export const cashupRouter = Router();
+cashupRouter.use(requireAuth, loadUser, resolveTenant);
+
+// GET /api/cashup
+cashupRouter.get(
+  '/',
+  asyncHandler(async (req, res) => {
+    const items = await CashupModel.find({ restaurantId: req.tenant!.restaurantId })
+      .sort({ closedAt: -1 })
+      .lean();
+    res.json(serialize(items));
+  }),
+);
+
+// POST /api/cashup — close a shift/day with computed totals
+cashupRouter.post(
+  '/',
+  requireRole('owner', 'manager'),
+  asyncHandler(async (req, res) => {
+    const restaurantId = req.tenant!.restaurantId;
+    const shiftId = req.body.shiftId ?? null;
+    const day = req.body.date as string | undefined;
+    const start = day ? new Date(`${day}T00:00:00`) : new Date(new Date().setHours(0, 0, 0, 0));
+    const end = day ? new Date(`${day}T23:59:59.999`) : new Date();
+
+    const orders = await OrderModel.find({
+      restaurantId,
+      status: { $ne: 'cancelled' },
+      createdAt: { $gte: start, $lte: end },
+    }).lean();
+    const expenses = await ExpenseModel.find({ restaurantId, createdAt: { $gte: start, $lte: end } }).lean();
+
+    let cashTotal = 0;
+    let eftposTotal = 0;
+    let bankTransferTotal = 0;
+    for (const o of orders) {
+      for (const p of o.payments ?? []) {
+        if (p.method === 'cash') cashTotal += Number(p.amount);
+        else if (p.method === 'eftpos') eftposTotal += Number(p.amount);
+        else bankTransferTotal += Number(p.amount);
+      }
+    }
+    const expenseTotal = expenses.reduce((s, e) => s + Number(e.amount), 0);
+    const netSales = orders.reduce((s, o) => s + Number(o.total), 0) - expenseTotal;
+
+    const cashup = await CashupModel.create({
+      restaurantId,
+      shiftId,
+      cashTotal,
+      eftposTotal,
+      bankTransferTotal,
+      refunds: Number(req.body.refunds ?? 0),
+      expenses: expenseTotal,
+      netSales,
+      closedBy: req.authUser!.id,
+      closedAt: new Date(),
+    });
+
+    if (shiftId) {
+      await ShiftModel.updateOne({ _id: shiftId, restaurantId }, { $set: { clockOut: new Date() } });
+    }
+    res.status(201).json(serialize(cashup));
+  }),
+);
