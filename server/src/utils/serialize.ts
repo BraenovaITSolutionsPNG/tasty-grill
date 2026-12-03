@@ -5,6 +5,10 @@ export function serialize<T = any>(doc: unknown): T {
   }
   if (doc && typeof doc === 'object') {
     const obj = doc as Record<string, unknown>;
+    // Mongoose/BSON ObjectId -> hex string.
+    if (typeof obj.toHexString === 'function') {
+      return (obj.toHexString as () => string)() as unknown as T;
+    }
     const plain: Record<string, unknown> =
       typeof obj.toObject === 'function' ? (obj.toObject as () => Record<string, unknown>)() : { ...obj };
     if (plain._id !== undefined) {

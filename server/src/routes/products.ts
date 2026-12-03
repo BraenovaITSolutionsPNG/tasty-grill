@@ -7,6 +7,12 @@ import { serialize } from '../utils/serialize.js';
 export const productsRouter = Router();
 productsRouter.use(requireAuth, loadUser, resolveTenant);
 
+const OID = /^[0-9a-fA-F]{24}$/;
+// Coerces a possibly-empty/invalid categoryId to a valid ObjectId string or null.
+function categoryIdOrNull(value: unknown): string | null {
+  return typeof value === 'string' && OID.test(value) ? value : null;
+}
+
 // GET /api/products — optional ?categoryId= and ?active=true filters
 productsRouter.get(
   '/',
@@ -30,7 +36,7 @@ productsRouter.post(
     if (!(price >= 0)) throw new ApiError(400, 'Price must be zero or greater');
     const product = await ProductModel.create({
       restaurantId: req.tenant!.restaurantId,
-      categoryId: req.body.categoryId || null,
+      categoryId: categoryIdOrNull(req.body.categoryId),
       name,
       price,
       imageUrl: req.body.imageUrl ?? null,
@@ -49,9 +55,10 @@ productsRouter.put(
   requireRole('owner', 'manager'),
   asyncHandler(async (req, res) => {
     const update: Record<string, unknown> = {};
-    for (const key of ['name', 'categoryId', 'imageUrl', 'ingredients', 'isActive', 'sortOrder'] as const) {
+    for (const key of ['name', 'imageUrl', 'ingredients', 'isActive', 'sortOrder'] as const) {
       if (req.body[key] !== undefined) update[key] = req.body[key];
     }
+    if (req.body.categoryId !== undefined) update.categoryId = categoryIdOrNull(req.body.categoryId);
     if (req.body.price !== undefined) {
       const price = Number(req.body.price);
       if (!(price >= 0)) throw new ApiError(400, 'Price must be zero or greater');

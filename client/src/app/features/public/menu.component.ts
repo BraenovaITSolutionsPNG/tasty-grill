@@ -1,4 +1,4 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { NgIf, NgFor } from '@angular/common';
 import { ActivatedRoute, RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
@@ -22,11 +22,12 @@ import { IconComponent } from '../../shared/icon.component';
           </div>
         </div>
       </header>
-      <div class="cats">
-        <span class="badge" *ngFor="let c of categories()">{{ c.name }}</span>
+      <div class="cats" *ngIf="categories().length">
+        <button class="tab" [class.active]="selected() === null" (click)="selected.set(null)">All</button>
+        <button class="tab" *ngFor="let c of categories()" [class.active]="selected() === c.id" (click)="selected.set(c.id)">{{ c.name }}</button>
       </div>
       <div class="menu-grid">
-        <div class="kai-card item" *ngFor="let p of products()">
+        <div class="kai-card item" *ngFor="let p of filteredProducts()">
           <div class="img" *ngIf="p.imageUrl; else ph" [style.background-image]="'url(' + p.imageUrl + ')'"></div>
           <ng-template #ph><div class="img placeholder"><kai-icon name="dining"></kai-icon></div></ng-template>
           <div style="padding:10px">
@@ -35,6 +36,7 @@ import { IconComponent } from '../../shared/icon.component';
           </div>
         </div>
       </div>
+      <p class="muted" *ngIf="filteredProducts().length === 0">No products yet.</p>
       <div class="cta">
         <a class="btn btn-primary" [routerLink]="['/order', restaurantId()]">Order online</a>
       </div>
@@ -50,9 +52,11 @@ import { IconComponent } from '../../shared/icon.component';
     .promo-img.placeholder { background: var(--bg); }
     .promo-cap { padding: 8px 4px; display:flex; flex-direction:column; }
     .cats { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:16px; }
+    .tab { padding: 8px 14px; border-radius: 999px; border: 1px solid var(--border); background: var(--surface); font-weight: 500; cursor: pointer; }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
     .menu-grid { display:grid; grid-template-columns: repeat(auto-fill, minmax(180px,1fr)); gap:12px; }
-    .item { overflow:hidden; }
-    .img { height:110px; background-size:cover; background-position:center; display:grid; place-items:center; font-size:24px; }
+    .item { overflow: hidden; border: none; box-shadow: inset 0 0 0 1px var(--border); }
+    .img { width: 100%; height:110px; background-size:cover; background-repeat:no-repeat; background-position:center; display:grid; place-items:center; font-size:24px; }
     .img.placeholder { background: var(--bg); }
     .price { color: var(--primary); font-weight:700; }
     .cta { margin-top: 24px; text-align:center; }
@@ -67,8 +71,14 @@ export class MenuComponent implements OnInit {
   categories = signal<Category[]>([]);
   products = signal<Product[]>([]);
   promotions = signal<Promotion[]>([]);
+  selected = signal<string | null>(null);
   loaded = signal(false);
   money = formatKina;
+
+  filteredProducts = computed(() => {
+    const c = this.selected();
+    return c ? this.products().filter((p) => p.categoryId === c) : this.products();
+  });
 
   ngOnInit(): void {
     const id = this.route.snapshot.paramMap.get('restaurantId') ?? '';

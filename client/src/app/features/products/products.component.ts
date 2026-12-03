@@ -46,8 +46,19 @@ import { DialogService } from '../../shared/dialog.service';
         </select>
         <label>Price (K)</label>
         <input class="input" type="number" [(ngModel)]="form.price" />
-        <label>Image URL</label>
-        <input class="input" [(ngModel)]="form.imageUrl" />
+        <label>Image</label>
+        <div class="img-picker">
+          <div class="img-preview" *ngIf="form.imageUrl; else noImg" [style.background-image]="'url(' + form.imageUrl + ')'"></div>
+          <ng-template #noImg><div class="img-preview placeholder">No image</div></ng-template>
+          <div class="img-actions">
+            <label class="btn btn-ghost file-btn">
+              Choose from device
+              <input type="file" accept="image/*" (change)="onFile($event)" hidden />
+            </label>
+            <button type="button" class="btn btn-ghost" *ngIf="form.imageUrl" (click)="form.imageUrl = ''">Remove</button>
+          </div>
+          <input class="input" placeholder="Or paste an image URL / data URL" [(ngModel)]="form.imageUrl" />
+        </div>
         <label class="row"><input type="checkbox" [(ngModel)]="form.isActive" /> Active</label>
         <p class="error" *ngIf="error()">{{ error() }}</p>
         <div class="row" style="margin-top:14px; justify-content:flex-end">
@@ -64,6 +75,14 @@ import { DialogService } from '../../shared/dialog.service';
     .modal { width: 420px; padding: 20px; }
     label { display: block; margin: 10px 0 6px; font-weight: 500; }
     .error { color: var(--danger); font-size: 13px; min-height: 16px; }
+    .img-picker { display: flex; flex-direction: column; gap: 10px; }
+    .img-preview {
+      width: 100%; height: 140px; border-radius: 12px; border: 1px solid var(--border);
+      background-size: cover; background-repeat: no-repeat; background-position: center; background-color: var(--bg);
+      display: grid; place-items: center; color: var(--muted); font-size: 13px;
+    }
+    .img-actions { display: flex; gap: 10px; }
+    .file-btn { cursor: pointer; }
   `],
 })
 export class ProductsComponent implements OnInit {
@@ -94,9 +113,45 @@ export class ProductsComponent implements OnInit {
   }
   close(): void { this.openModal.set(false); }
 
+  // Reads a device image, downscales it, and stores it as a base64 data URL
+  // so the image is persisted in MongoDB (via the product's imageUrl field).
+  onFile(evt: Event): void {
+    const input = evt.target as HTMLInputElement;
+    const file = input.files?.[0];
+    if (!file) return;
+    if (!file.type.startsWith('image/')) { this.error.set('Please select an image file'); return; }
+    if (file.size > 8 * 1024 * 1024) { this.error.set('Image must be 8MB or smaller'); return; }
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const max = 1024;
+        let width = img.width;
+        let height = img.height;
+        if (width > max || height > max) {
+          if (width >= height) { height = Math.round((height * max) / width); width = max; }
+          else { width = Math.round((width * max) / height); height = max; }
+        }
+        const canvas = document.createElement('canvas');
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) { this.form.imageUrl = String(reader.result); return; }
+        ctx.drawImage(img, 0, 0, width, height);
+        this.form.imageUrl = canvas.toDataURL('image/jpeg', 0.82);
+        this.error.set(null);
+      };
+      img.onerror = () => this.error.set('Could not read that image');
+      img.src = String(reader.result);
+    };
+    reader.onerror = () => this.error.set('Could not read that file');
+    reader.readAsDataURL(file);
+    input.value = '';
+  }
+
   save(): void {
     const body = {
-      name: this.form.name, price: Number(this.form.price), categoryId: this.form.categoryId,
+      name: this.form.name, price: Number(this.form.price), categoryId: this.form.categoryId || null,
       imageUrl: this.form.imageUrl || null, isActive: this.form.isActive,
     };
     const req = this.form.id

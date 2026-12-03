@@ -25,6 +25,7 @@ export function errorHandler(err: unknown, req: Request, res: Response, _next: N
       return;
     }
     if (name === 'CastError') {
+      console.error('[error] CastError', (err as { message?: string }).message);
       res.status(400).json({ error: 'Invalid identifier' });
       return;
     }
