@@ -1,21 +1,13 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
-import { StaffModel, UserModel, BusinessModel, RestaurantModel } from '../models/index.js';
+import { StaffModel, UserModel } from '../models/index.js';
 import { asyncHandler, ApiError } from '../middleware/error.js';
 import { requireAuth, loadUser, resolveTenant, requireRole } from '../middleware/auth.js';
 import { serialize } from '../utils/serialize.js';
-import { STAFF_ROLES, type StaffRole, type PlanName } from '../models/enums.js';
-import { assignableRolesForPlan, isRoleAllowedForPlan } from '../utils/plans.js';
+import { STAFF_ROLES, type StaffRole } from '../models/enums.js';
 
 export const staffRouter = Router();
 staffRouter.use(requireAuth, loadUser, resolveTenant);
-
-async function currentPlan(restaurantId: string): Promise<PlanName> {
-  const restaurant = await RestaurantModel.findById(restaurantId).lean();
-  if (!restaurant) throw new ApiError(404, 'Restaurant not found');
-  const business = await BusinessModel.findById(restaurant.businessId).lean();
-  return (business?.plan as PlanName) ?? 'starter';
-}
 
 // GET /api/staff
 staffRouter.get(
@@ -46,7 +38,6 @@ staffRouter.post(
   '/',
   requireRole('owner', 'manager'),
   asyncHandler(async (req, res) => {
-    const plan = await currentPlan(req.tenant!.restaurantId);
     const email = String(req.body.email ?? '').trim().toLowerCase();
     const fullName = String(req.body.fullName ?? req.body.full_name ?? '').trim();
     const password = String(req.body.password ?? '');
@@ -54,9 +45,6 @@ staffRouter.post(
 
     if (!email || !fullName) throw new ApiError(400, 'Email and full name are required');
     if (!STAFF_ROLES.includes(role) || role === 'owner') throw new ApiError(400, 'Invalid role');
-    if (!isRoleAllowedForPlan(role, plan)) {
-      throw new ApiError(403, `The ${plan} plan does not allow the ${role} role`);
-    }
     if (password && password.length < 8) throw new ApiError(400, 'Password must be at least 8 characters');
 
     let user = await UserModel.findOne({ email });
@@ -80,11 +68,10 @@ staffRouter.put(
   '/:id',
   requireRole('owner', 'manager'),
   asyncHandler(async (req, res) => {
-    const plan = await currentPlan(req.tenant!.restaurantId);
     const update: Record<string, unknown> = {};
     if (req.body.role !== undefined) {
       const role = String(req.body.role) as StaffRole;
-      if (!isRoleAllowedForPlan(role, plan)) throw new ApiError(403, `The ${plan} plan does not allow the ${role} role`);
+      if (!STAFF_ROLES.includes(role)) throw new ApiError(400, 'Invalid role');
       update.role = role;
     }
     if (req.body.isActive !== undefined) update.isActive = req.body.isActive;

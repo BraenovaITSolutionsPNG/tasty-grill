@@ -59,7 +59,7 @@ export function assignableRolesForPlan(plan: PlanName): StaffRole[] {
   return PLAN_ROLES[plan].filter((r) => r !== 'owner');
 }
 
-export function planHasFeature(plan: PlanName, feature: string): boolean {
-  if (plan === 'starter') return false;
-  return ['digital_menu', 'online_ordering', 'accounting', 'loyalty'].includes(feature);
+export function planHasFeature(_plan: PlanName, _feature: string): boolean {
+  // No subscription tiers — every feature is available to all tenants.
+  return true;
 }

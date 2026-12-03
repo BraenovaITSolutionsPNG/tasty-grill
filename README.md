@@ -1,6 +1,6 @@
-# KAI POS
+# Tasty Grill POS
 
-**Restaurant management platform for Papua New Guinea** — built by Amuna IT Solutions.
+**Restaurant point of sale & management** — a computer-deployed system for a single restaurant business.
 
 KAI POS is a multi-tenant, cloud-connected restaurant operating system. It covers
 authentication, restaurant auto-provisioning, Products & Categories, the POS/sales

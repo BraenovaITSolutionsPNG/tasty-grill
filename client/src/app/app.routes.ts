@@ -3,10 +3,6 @@ import { authGuard } from './core/auth.guard';
 
 export const routes: Routes = [
   {
-    path: '',
-    loadComponent: () => import('./features/landing/landing.component').then((m) => m.LandingComponent),
-  },
-  {
     path: 'login',
     loadComponent: () => import('./features/auth/login.component').then((m) => m.LoginComponent),
   },
@@ -50,7 +46,6 @@ export const routes: Routes = [
       { path: 'online-order-settings', loadComponent: () => import('./features/online-order-settings/online-order-settings.component').then((m) => m.OnlineOrderSettingsComponent) },
       { path: 'year-end-close', loadComponent: () => import('./features/year-end-close/year-end-close.component').then((m) => m.YearEndCloseComponent) },
       { path: 'settings', loadComponent: () => import('./features/settings/settings.component').then((m) => m.SettingsComponent) },
-      { path: 'subscription', loadComponent: () => import('./features/subscription/subscription.component').then((m) => m.SubscriptionComponent) },
       { path: 'messages', loadComponent: () => import('./features/messages/messages.component').then((m) => m.MessagesComponent) },
       { path: 'bills', loadComponent: () => import('./features/bills/bills.component').then((m) => m.BillsComponent) },
       { path: 'owner', loadComponent: () => import('./features/owner/owner.component').then((m) => m.OwnerComponent) },

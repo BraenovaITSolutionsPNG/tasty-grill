@@ -14,8 +14,7 @@ import { Business, Restaurant } from '../../core/models';
       <div class="kai-card" style="padding:20px">
         <div class="muted">Business</div>
         <strong style="font-size:18px">{{ b.name }}</strong>
-        <div class="muted" style="margin-top:8px">Plan: <span style="text-transform:capitalize">{{ b.plan }}</span></div>
-        <div class="muted">Status: {{ b.isActive ? 'Active' : 'Pending activation' }}</div>
+        <div class="muted" style="margin-top:8px">Status: {{ b.isActive ? 'Active' : 'Inactive' }}</div>
       </div>
       <div class="kai-card" style="padding:20px" *ngIf="restaurant() as r">
         <div class="muted">Restaurant</div>
@@ -25,7 +24,6 @@ import { Business, Restaurant } from '../../core/models';
       </div>
     </div>
     <div class="row" style="margin-top:16px">
-      <a class="btn btn-primary" routerLink="/subscription">Manage subscription</a>
       <a class="btn" routerLink="/settings">Restaurant settings</a>
       <a class="btn" routerLink="/staff">Manage staff</a>
     </div>

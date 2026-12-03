@@ -57,10 +57,7 @@ authRouter.post(
     res.status(201).json({
       token,
       user: serialize(user),
-      // New businesses start inactive until an admin approves their first payment.
-      requiresActivation: true,
-      next: '/subscription',
-      billingCycle: cycle === 'annual' ? 'annual' : 'monthly',
+      next: '/dashboard',
     });
   }),
 );
@@ -86,24 +83,10 @@ authRouter.post(
       isPlatformAdmin: user.isPlatformAdmin,
     });
 
-    // Determine activation state from the user's business.
-    const staff = await StaffModel.findOne({ userId: user._id, role: 'owner' }).lean();
-    let requiresActivation = false;
-    let business = null;
-    if (staff) {
-      const restaurant = await RestaurantModel.findById(staff.restaurantId).lean();
-      if (restaurant) {
-        business = await BusinessModel.findById(restaurant.businessId).lean();
-        requiresActivation = !!business && !business.isActive;
-      }
-    }
-
     res.json({
       token,
       user: serialize(user),
-      requiresActivation,
-      next: requiresActivation ? '/subscription' : '/dashboard',
-      business: business ? serialize(business) : null,
+      next: '/dashboard',
     });
   }),
 );

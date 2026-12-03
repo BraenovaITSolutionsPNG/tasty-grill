@@ -52,8 +52,8 @@ const STARTER_MENU: { category: string; items: { name: string; price: number }[]
   },
 ];
 
-// Creates a brand-new tenant: business (inactive), restaurant, owner staff,
-// and a starter menu so the POS is ready once the subscription is activated.
+// Creates a brand-new tenant: business, restaurant, owner staff, and a starter
+// menu so the POS is ready to use immediately.
 export async function provisionTenant(input: ProvisionInput): Promise<ProvisionResult> {
   const session = await mongoose.startSession();
   try {
@@ -65,7 +65,7 @@ export async function provisionTenant(input: ProvisionInput): Promise<ProvisionR
             name: input.businessName,
             ownerId: input.userId,
             plan: input.plan,
-            isActive: false,
+            isActive: true,
           },
         ],
         { session },

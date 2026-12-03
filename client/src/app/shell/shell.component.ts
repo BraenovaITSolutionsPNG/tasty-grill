@@ -4,7 +4,7 @@ import { NgIf, NgFor } from '@angular/common';
 import { AuthService } from '../core/auth.service';
 import { ApiService } from '../core/api.service';
 import { NAV_ITEMS, canAccess } from '../core/permissions';
-import type { PlanName, StaffRole } from '../core/models';
+import type { StaffRole } from '../core/models';
 import { formatKina } from '../core/format';
 
 interface NavItem { path: string; label: string }
@@ -17,8 +17,8 @@ interface NavItem { path: string; label: string }
     <div class="shell">
       <aside class="sidebar" [class.collapsed]="collapsed()">
         <div class="brand">
-          <span class="logo">K</span>
-          <span class="brand-name" *ngIf="!collapsed()">KAI POS</span>
+          <span class="logo">TG</span>
+          <span class="brand-name" *ngIf="!collapsed()">Tasty Grill</span>
         </div>
         <nav>
           <a *ngFor="let item of visibleNav()" [routerLink]="item.path" routerLinkActive="active"
@@ -40,7 +40,6 @@ interface NavItem { path: string; label: string }
           <button class="btn btn-ghost" (click)="toggleCollapse()">☰</button>
           <div class="spacer"></div>
           <span class="user-chip" *ngIf="auth.user() as u">{{ u.fullName || u.email }}</span>
-          <span class="badge" *ngIf="plan()">{{ plan() }}</span>
           <button class="btn btn-ghost" (click)="logout()">Logout</button>
         </header>
         <main class="content">
@@ -76,12 +75,11 @@ export class ShellComponent implements OnInit {
 
   collapsed = signal(false);
   role = signal<StaffRole>('cashier');
-  plan = signal<PlanName | null>(null);
   restaurantName = signal('');
   isAdmin = computed(() => !!this.auth.user()?.isPlatformAdmin);
 
   visibleNav = computed<NavItem[]>(() =>
-    NAV_ITEMS.filter((i) => canAccess(this.role(), i.path, this.plan() ?? undefined)),
+    NAV_ITEMS.filter((i) => canAccess(this.role(), i.path)),
   );
 
   ngOnInit(): void {
@@ -92,12 +90,11 @@ export class ShellComponent implements OnInit {
   }
 
   private loadContext(): void {
-    this.api.get<{ restaurant: { name: string; id: string }; business: { plan: PlanName } | null }>(
+    this.api.get<{ restaurant: { name: string; id: string } }>(
       '/api/restaurants/current',
     ).subscribe({
       next: (res) => {
         this.restaurantName.set(res.restaurant.name);
-        this.plan.set(res.business?.plan ?? 'starter');
         this.auth.setActiveRestaurant(res.restaurant.id);
         this.api.get<{ restaurants: { role: StaffRole; restaurant: { id: string } }[] }>('/api/auth/me').subscribe({
           next: (me) => {

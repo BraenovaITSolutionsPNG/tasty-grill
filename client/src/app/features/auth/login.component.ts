@@ -11,7 +11,7 @@ import { AuthService } from '../../core/auth.service';
   template: `
     <div class="auth-wrap">
       <div class="kai-card auth-card">
-        <div class="brand"><span class="logo">K</span> KAI POS</div>
+        <div class="brand"><span class="logo">TG</span> Tasty Grill</div>
         <h1>Welcome back</h1>
         <p class="muted">Sign in to your restaurant dashboard.</p>
         <form (ngSubmit)="submit()">
@@ -57,7 +57,7 @@ export class LoginComponent {
     this.auth.login(this.email, this.password).subscribe({
       next: (res) => {
         this.auth.me().subscribe({
-          next: () => this.router.navigate([res.next && res.requiresActivation ? '/subscription' : '/dashboard']),
+          next: () => this.router.navigate([res.next || '/dashboard']),
           error: () => this.router.navigate(['/dashboard']),
         });
       },

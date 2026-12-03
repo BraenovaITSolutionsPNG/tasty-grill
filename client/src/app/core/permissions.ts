@@ -1,4 +1,4 @@
-import type { StaffRole, PlanName } from './models';
+import type { StaffRole } from './models';
 
 export const ALL_ROUTES = [
   '/dashboard', '/pos', '/orders', '/products', '/categories', '/tables', '/kitchen',
@@ -20,19 +20,8 @@ export const ROLE_ROUTES: Record<StaffRole, string[]> = {
   waiter: ['/dashboard', '/pos', '/orders'],
 };
 
-export const PLAN_GATED_ROUTES: Record<string, PlanName[]> = {
-  '/digital-menu': ['business', 'professional'],
-  '/promotions': ['business', 'professional'],
-  '/accounting': ['business', 'professional'],
-  '/loyalty': ['business', 'professional'],
-  '/online-order-settings': ['business', 'professional'],
-};
-
-export function canAccess(role: StaffRole, path: string, plan?: PlanName): boolean {
-  if (!(ROLE_ROUTES[role]?.includes(path) ?? false)) return false;
-  const allowed = PLAN_GATED_ROUTES[path];
-  if (plan && allowed && !allowed.includes(plan)) return false;
-  return true;
+export function canAccess(role: StaffRole, path: string): boolean {
+  return ROLE_ROUTES[role]?.includes(path) ?? false;
 }
 
 export const NAV_ITEMS: { path: string; label: string }[] = [
@@ -59,6 +48,5 @@ export const NAV_ITEMS: { path: string; label: string }[] = [
   { path: '/messages', label: 'Messages' },
   { path: '/year-end-close', label: 'Year-End Close' },
   { path: '/settings', label: 'Settings' },
-  { path: '/subscription', label: 'Subscription' },
   { path: '/owner', label: 'Owner' },
 ];

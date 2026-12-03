@@ -9,13 +9,12 @@ interface AdminBusiness {
   ownerName: string | null; ownerEmail: string | null; createdAt: string;
 }
 interface AdminUser { id: string; email: string; fullName: string | null; isPlatformAdmin: boolean; memberships: string }
-interface SubPayment { id: string; businessName: string; amount: number; method: string; status: string; createdAt: string }
 interface Overview {
   businessCount: number; activeCount: number; userCount: number; orderCount: number; pageViews: number;
   planBreakdown: { plan: string; count: number }[];
 }
 
-type Tab = 'overview' | 'businesses' | 'users' | 'subscriptions';
+type Tab = 'overview' | 'businesses' | 'users';
 
 @Component({
   selector: 'kai-admin',
@@ -30,7 +29,6 @@ type Tab = 'overview' | 'businesses' | 'users' | 'subscriptions';
       <button class="tab" [class.active]="tab() === 'overview'" (click)="setTab('overview')">Overview</button>
       <button class="tab" [class.active]="tab() === 'businesses'" (click)="setTab('businesses')">Businesses</button>
       <button class="tab" [class.active]="tab() === 'users'" (click)="setTab('users')">Users</button>
-      <button class="tab" [class.active]="tab() === 'subscriptions'" (click)="setTab('subscriptions')">Subscriptions</button>
     </div>
 
     <ng-container *ngIf="tab() === 'overview'">
@@ -77,23 +75,6 @@ type Tab = 'overview' | 'businesses' | 'users' | 'subscriptions';
         </tbody>
       </table>
     </div>
-
-    <div class="kai-card" style="padding:8px 16px" *ngIf="tab() === 'subscriptions'">
-      <table class="table">
-        <thead><tr><th>Business</th><th>Amount</th><th>Method</th><th>Status</th><th></th></tr></thead>
-        <tbody>
-          <tr *ngFor="let p of subs()">
-            <td>{{ p.businessName }}</td><td>{{ money(p.amount) }}</td><td>{{ p.method }}</td>
-            <td><span class="badge">{{ p.status }}</span></td>
-            <td class="row" *ngIf="p.status === 'pending'">
-              <button class="btn small" (click)="reviewSub(p, 'approved')">Approve</button>
-              <button class="btn btn-ghost small" (click)="reviewSub(p, 'rejected')">Reject</button>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-      <p class="muted" *ngIf="subs().length === 0">No subscription payments.</p>
-    </div>
   `,
   styles: [`
     h1 { font-size: 24px; }
@@ -114,7 +95,6 @@ export class AdminComponent implements OnInit {
   overview = signal<Overview | null>(null);
   businesses = signal<AdminBusiness[]>([]);
   users = signal<AdminUser[]>([]);
-  subs = signal<SubPayment[]>([]);
   money = formatKina;
   date = formatDate;
 
@@ -122,7 +102,6 @@ export class AdminComponent implements OnInit {
     this.loadOverview();
     this.api.get<AdminBusiness[]>('/api/admin/businesses').subscribe((b) => this.businesses.set(b));
     this.api.get<AdminUser[]>('/api/admin/users').subscribe((u) => this.users.set(u));
-    this.api.get<SubPayment[]>('/api/admin/subscriptions').subscribe((s) => this.subs.set(s));
   }
   setTab(t: Tab): void { this.tab.set(t); }
   loadOverview(): void { this.api.get<Overview>('/api/admin/overview').subscribe((o) => this.overview.set(o)); }
@@ -136,11 +115,6 @@ export class AdminComponent implements OnInit {
     if (!confirm(`Delete ${b.name}? This removes its restaurants and data.`)) return;
     this.api.delete(`/api/admin/businesses/${b.id}`).subscribe({
       next: () => { this.api.get<AdminBusiness[]>('/api/admin/businesses').subscribe((x) => this.businesses.set(x)); this.loadOverview(); },
-    });
-  }
-  reviewSub(p: SubPayment, status: string): void {
-    this.api.put(`/api/admin/subscriptions/${p.id}`, { status }).subscribe({
-      next: () => { this.api.get<SubPayment[]>('/api/admin/subscriptions').subscribe((s) => this.subs.set(s)); this.loadOverview(); },
     });
   }
   clearData(): void {

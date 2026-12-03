@@ -1,6 +1,10 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
-  <rect width="512" height="512" rx="96" fill="#0f766e"/>
-  <text x="50%" y="54%" text-anchor="middle" dominant-baseline="middle"
-        font-family="Inter, Arial, sans-serif" font-size="300" font-weight="700"
-        fill="#ffffff">K</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Tasty Grill">
+  <defs>
+    <linearGradient id="tgf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f97316"/>
+      <stop offset="1" stop-color="#b91c1c"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" rx="104" fill="url(#tgf)"/>
+  <path d="M256 120c30 50 70 60 70 120a70 70 0 1 1-140 0c0-40 30-60 40-100 10 30 20 30 30 50 10-20 10-40 0-70z" fill="#ffffff" opacity="0.95"/>
 </svg>

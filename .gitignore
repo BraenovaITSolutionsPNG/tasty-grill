@@ -35,6 +35,10 @@ data/
 # runtime uploads (created by the server at runtime)
 server/uploads/
 
+# local temp for in-memory MongoDB (dev/smoke)
+.tmp/
+server/.tmp/
+
 # editors
 .vscode/
 .idea/

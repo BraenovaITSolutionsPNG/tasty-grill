@@ -5,7 +5,6 @@ import {
   RestaurantModel,
   UserModel,
   StaffModel,
-  SubscriptionPaymentModel,
   MessageModel,
   PageViewModel,
   OrderModel,
@@ -104,7 +103,6 @@ adminRouter.delete(
     const restaurantIds = restaurants.map((r) => String(r._id));
     await RestaurantModel.deleteMany({ _id: { $in: restaurantIds } });
     await StaffModel.deleteMany({ restaurantId: { $in: restaurantIds } });
-    await SubscriptionPaymentModel.deleteMany({ businessId: business._id });
     res.json({ ok: true });
   }),
 );
@@ -130,56 +128,6 @@ adminRouter.get(
   }),
 );
 
-// GET /api/admin/subscriptions — subscription payment submissions
-adminRouter.get(
-  '/subscriptions',
-  asyncHandler(async (_req, res) => {
-    const payments = await SubscriptionPaymentModel.find().sort({ createdAt: -1 }).lean();
-    const result = [];
-    for (const p of payments) {
-      const business = await BusinessModel.findById(p.businessId).lean();
-      result.push({ ...serialize(p), businessName: business?.name ?? null });
-    }
-    res.json(result);
-  }),
-);
-
-// PUT /api/admin/subscriptions/:id — approve/reject
-adminRouter.put(
-  '/subscriptions/:id',
-  asyncHandler(async (req, res) => {
-    const status = String(req.body.status ?? '');
-    if (!['approved', 'rejected', 'pending'].includes(status)) throw new ApiError(400, 'Invalid status');
-    const payment = await SubscriptionPaymentModel.findByIdAndUpdate(
-      req.params.id,
-      {
-        $set: {
-          status,
-          reviewedBy: req.authUser!.id,
-          approvedAt: status === 'approved' ? new Date() : null,
-        },
-      },
-      { new: true },
-    ).lean();
-    if (!payment) throw new ApiError(404, 'Subscription payment not found');
-    // Approving activates the business for a billing period.
-    if (status === 'approved') {
-      const business = await BusinessModel.findById(payment.businessId).lean();
-      if (business) {
-        const cycle = business.billingCycle === 'annual' ? 'annual' : 'monthly';
-        const end = new Date();
-        if (cycle === 'annual') end.setFullYear(end.getFullYear() + 1);
-        else end.setMonth(end.getMonth() + 1);
-        await BusinessModel.updateOne(
-          { _id: business._id },
-          { $set: { isActive: true, currentPeriodEnd: end } },
-        );
-      }
-    }
-    res.json(serialize(payment));
-  }),
-);
-
 // GET /api/admin/messages
 adminRouter.get(
   '/messages',
@@ -199,7 +147,6 @@ adminRouter.post(
       BusinessModel.deleteMany({ ownerId: { $not: { $in: keepAdminIds } } }),
       RestaurantModel.deleteMany({}),
       StaffModel.deleteMany({}),
-      SubscriptionPaymentModel.deleteMany({}),
       MessageModel.deleteMany({}),
       PageViewModel.deleteMany({}),
     ]);

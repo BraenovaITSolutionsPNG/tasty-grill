@@ -1,5 +1,4 @@
-import type { StaffRole, PlanName } from '../models/enums.js';
-import { isRouteAllowedForPlan } from './plans.js';
+import type { StaffRole } from '../models/enums.js';
 
 export type { StaffRole };
 
@@ -46,6 +45,7 @@ export const ROLE_ROUTES: Record<StaffRole, string[]> = {
     '/accounting',
     '/loyalty',
     '/cashup',
+    '/shifts',
     '/digital-menu',
     '/promotions',
     '/bills',
@@ -60,8 +60,6 @@ export const ROLE_ROUTES: Record<StaffRole, string[]> = {
   waiter: ['/dashboard', '/pos', '/orders'],
 };
 
-export function canAccess(role: StaffRole, path: string, plan?: PlanName): boolean {
-  if (!(ROLE_ROUTES[role]?.includes(path) ?? false)) return false;
-  if (plan && !isRouteAllowedForPlan(path, plan)) return false;
-  return true;
+export function canAccess(role: StaffRole, path: string): boolean {
+  return ROLE_ROUTES[role]?.includes(path) ?? false;
 }

@@ -11,7 +11,7 @@ import { AuthService } from '../../core/auth.service';
   template: `
     <div class="auth-wrap">
       <div class="kai-card auth-card">
-        <div class="brand"><span class="logo">K</span> KAI POS</div>
+        <div class="brand"><span class="logo">TG</span> Tasty Grill</div>
         <h1>Create your account</h1>
         <p class="muted">Start your 1 restaurant workspace.</p>
         <form (ngSubmit)="submit()">
@@ -23,23 +23,6 @@ import { AuthService } from '../../core/auth.service';
           <input class="input" type="email" name="email" [(ngModel)]="email" required />
           <label>Password</label>
           <input class="input" type="password" name="password" [(ngModel)]="password" required />
-          <div class="row" style="margin-top:14px">
-            <div style="flex:1">
-              <label>Plan</label>
-              <select class="select" name="plan" [(ngModel)]="plan">
-                <option value="starter">Starter — K500/mo</option>
-                <option value="business">Business — K1500/mo</option>
-                <option value="professional">Professional — K2500/mo</option>
-              </select>
-            </div>
-            <div style="flex:1">
-              <label>Billing</label>
-              <select class="select" name="cycle" [(ngModel)]="cycle">
-                <option value="monthly">Monthly</option>
-                <option value="annual">Annual (2 months free)</option>
-              </select>
-            </div>
-          </div>
           <p class="error" *ngIf="error()">{{ error() }}</p>
           <button class="btn btn-primary full" [disabled]="loading()" type="submit">
             {{ loading() ? 'Creating…' : 'Create account' }}
@@ -69,8 +52,6 @@ export class SignupComponent {
   businessName = '';
   email = '';
   password = '';
-  plan = 'starter';
-  cycle = 'monthly';
   loading = signal(false);
   error = signal<string | null>(null);
 
@@ -86,13 +67,13 @@ export class SignupComponent {
       businessName: this.businessName,
       email: this.email,
       password: this.password,
-      plan: this.plan,
-      cycle: this.cycle,
+      plan: 'starter',
+      cycle: 'monthly',
     }).subscribe({
       next: () => {
         this.auth.me().subscribe({
-          next: () => this.router.navigate(['/subscription']),
-          error: () => this.router.navigate(['/subscription']),
+          next: () => this.router.navigate(['/dashboard']),
+          error: () => this.router.navigate(['/dashboard']),
         });
       },
       error: (err) => {

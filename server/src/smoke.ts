@@ -1,4 +1,12 @@
 import { MongoMemoryReplSet } from 'mongodb-memory-server';
+import path from 'node:path';
+import fs from 'node:fs';
+
+// Use a project-local temp dir (the system temp drive may be full).
+const tmpDir = path.join(process.cwd(), '.tmp');
+if (!fs.existsSync(tmpDir)) fs.mkdirSync(tmpDir, { recursive: true });
+process.env.TEMP = tmpDir;
+process.env.TMP = tmpDir;
 
 // Boot an in-memory MongoDB (replica set, so transactions work), point the
 // server at it, then exercise the API end-to-end.

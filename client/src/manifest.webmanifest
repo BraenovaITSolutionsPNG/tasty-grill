@@ -1,13 +1,13 @@
 {
-  "name": "KAI POS",
-  "short_name": "KAI POS",
-  "description": "Restaurant management and point of sale for Papua New Guinea",
+  "name": "Tasty Grill POS",
+  "short_name": "Tasty Grill",
+  "description": "Tasty Grill — restaurant point of sale and management",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
   "orientation": "any",
   "background_color": "#f1f5f9",
-  "theme_color": "#0f766e",
+  "theme_color": "#b91c1c",
   "icons": [
     {
       "src": "assets/icon.svg",

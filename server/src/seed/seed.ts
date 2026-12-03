@@ -12,7 +12,7 @@ import {
 } from '../models/index.js';
 import { provisionTenant } from '../services/provisioning.js';
 
-async function seed() {
+export async function runSeed(): Promise<void> {
   await connectDb();
 
   // Platform admin
@@ -37,7 +37,7 @@ async function seed() {
       userId: String(user._id),
       email,
       fullName: 'Demo Owner',
-      businessName: 'Demo Cafe',
+      businessName: 'Tasty Grill',
       plan: 'professional',
     });
     // Activate the business so the dashboard is unlocked.
@@ -65,7 +65,7 @@ async function seed() {
       { restaurantId, name: 'Soft Drink', unit: 'unit', currentStock: 48, reorderLevel: 24 },
     ]);
 
-    console.log(`[seed] created demo tenant ${email} / Demo12345 (cafe: Demo Cafe)`);
+    console.log(`[seed] created demo tenant ${email} / Demo12345 (restaurant: Tasty Grill)`);
     console.log('[seed] products:', await ProductModel.countDocuments({ restaurantId }));
   } else {
     console.log('[seed] demo user already exists, skipping');
@@ -75,8 +75,11 @@ async function seed() {
   console.log('[seed] done');
 }
 
-seed().catch(async (err) => {
-  console.error('[seed] failed', err);
-  await disconnectDb().catch(() => undefined);
-  process.exit(1);
-});
+// Auto-run when executed directly (npm run seed).
+if (process.argv[1] && process.argv[1].endsWith('seed.ts')) {
+  runSeed().catch(async (err) => {
+    console.error('[seed] failed', err);
+    await disconnectDb().catch(() => undefined);
+    process.exit(1);
+  });
+}
