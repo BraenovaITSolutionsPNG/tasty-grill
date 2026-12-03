@@ -110,7 +110,7 @@ async function main() {
   });
 
   server.listen(env.port, () => {
-    console.log(`[server] KAI POS API listening on http://localhost:${env.port}`);
+    console.log(`[server] Tasty Grill API listening on http://localhost:${env.port}`);
   });
 }
 

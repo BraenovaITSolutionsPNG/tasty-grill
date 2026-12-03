@@ -6,7 +6,7 @@ import { Category, Product, DiningTable, CartItem, Order, PaymentMethod } from '
 import { formatKina, paymentMethodLabel, PAYMENT_METHODS } from '../../core/format';
 
 @Component({
-  selector: 'kai-pos',
+  selector: 'tasty-pos',
   standalone: true,
   imports: [NgIf, NgFor, FormsModule],
   template: `
@@ -152,7 +152,7 @@ export class PosComponent implements OnInit {
   method = signal<PaymentMethod>('cash');
   reference = signal('');
   taxRate = signal(0);
-  restaurantName = signal('KAI POS');
+  restaurantName = signal('Tasty Grill');
   loading = signal(false);
   error = signal<string | null>(null);
   receipt = signal<Order | null>(null);

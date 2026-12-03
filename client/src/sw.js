@@ -1,5 +1,5 @@
-// KAI POS service worker — offline app shell.
-const CACHE = 'kai-pos-v1';
+// Tasty Grill service worker — offline app shell.
+const CACHE = 'tasty-grill-v1';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/assets/icon.svg'];
 
 self.addEventListener('install', (event) => {

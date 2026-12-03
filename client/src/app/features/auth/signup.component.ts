@@ -11,7 +11,7 @@ import { AuthService } from '../../core/auth.service';
   template: `
     <div class="auth-wrap">
       <div class="kai-card auth-card">
-        <div class="brand"><span class="logo">TG</span> Tasty Grill</div>
+        <div class="brand"><img class="logo-img" src="/assets/logo.png" alt="Tasty Grill" /> Tasty Grill</div>
         <h1>Create your account</h1>
         <p class="muted">Start your 1 restaurant workspace.</p>
         <form (ngSubmit)="submit()">
@@ -36,7 +36,7 @@ import { AuthService } from '../../core/auth.service';
     .auth-wrap { min-height: 100vh; display: grid; place-items: center; padding: 20px; }
     .auth-card { width: 100%; max-width: 440px; padding: 28px; }
     .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 18px; margin-bottom: 18px; }
-    .logo { background: var(--primary); color: #fff; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; }
+    .logo-img { height: 32px; width: auto; border-radius: 8px; object-fit: contain; }
     h1 { margin: 0 0 4px; font-size: 22px; }
     label { display: block; margin: 12px 0 6px; font-weight: 500; }
     .full { width: 100%; margin-top: 18px; }

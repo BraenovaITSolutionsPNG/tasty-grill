@@ -3,7 +3,7 @@ import { RouterOutlet } from '@angular/router';
 import { AuthService } from './core/auth.service';
 
 @Component({
-  selector: 'kai-root',
+  selector: 'tasty-root',
   standalone: true,
   imports: [RouterOutlet],
   template: '<router-outlet />',

@@ -1,8 +1,8 @@
 {
-  "name": "kai-pos",
+  "name": "tasty-grill",
   "version": "0.1.0",
   "private": true,
-  "description": "KAI POS — restaurant management platform for Papua New Guinea (MEAN stack)",
+  "description": "Tasty Grill — restaurant point of sale and management (MEAN stack)",
   "workspaces": [
     "server",
     "client"

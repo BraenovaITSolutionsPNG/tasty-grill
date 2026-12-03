@@ -17,7 +17,7 @@ interface NavItem { path: string; label: string }
     <div class="shell">
       <aside class="sidebar" [class.collapsed]="collapsed()">
         <div class="brand">
-          <span class="logo">TG</span>
+          <img class="brand-logo" src="/assets/logo.png" alt="Tasty Grill" />
           <span class="brand-name" *ngIf="!collapsed()">Tasty Grill</span>
         </div>
         <nav>
@@ -53,7 +53,7 @@ interface NavItem { path: string; label: string }
     .sidebar { width: 240px; background: #0f172a; color: #e2e8f0; display: flex; flex-direction: column; transition: width .15s; }
     .sidebar.collapsed { width: 68px; }
     .brand { display: flex; align-items: center; gap: 10px; padding: 18px 16px; font-weight: 700; font-size: 18px; }
-    .logo { background: var(--primary); color: #fff; width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; flex: 0 0 auto; }
+    .brand-logo { height: 32px; width: auto; border-radius: 8px; object-fit: contain; flex: 0 0 auto; }
     nav { display: flex; flex-direction: column; padding: 8px; gap: 2px; overflow-y: auto; }
     .nav-link { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 9px; color: #cbd5e1; font-weight: 500; }
     .nav-link:hover { background: rgba(255,255,255,.06); color: #fff; }

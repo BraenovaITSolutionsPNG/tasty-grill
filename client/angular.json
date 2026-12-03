@@ -3,7 +3,7 @@
   "version": 1,
   "newProjectRoot": "projects",
   "projects": {
-    "kai-pos": {
+    "tasty-grill": {
       "projectType": "application",
       "root": "",
       "sourceRoot": "src",
@@ -12,7 +12,7 @@
         "build": {
           "builder": "@angular-devkit/build-angular:application",
           "options": {
-            "outputPath": "dist/kai-pos",
+            "outputPath": "dist/tasty-grill",
             "index": "src/index.html",
             "browser": "src/main.ts",
             "polyfills": ["zone.js"],
@@ -47,8 +47,8 @@
             "proxyConfig": "proxy.conf.json"
           },
           "configurations": {
-            "production": { "buildTarget": "kai-pos:build:production" },
-            "development": { "buildTarget": "kai-pos:build:development" }
+            "production": { "buildTarget": "tasty-grill:build:production" },
+            "development": { "buildTarget": "tasty-grill:build:development" }
           },
           "defaultConfiguration": "development"
         }

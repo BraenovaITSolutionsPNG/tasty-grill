@@ -1,4 +1,4 @@
-# KAI POS — MEAN Stack
+# Tasty Grill — MEAN Stack
 
 This project is a **MEAN** application:
 

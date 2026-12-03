@@ -2,7 +2,7 @@
 
 **Restaurant point of sale & management** — a computer-deployed system for a single restaurant business.
 
-KAI POS is a multi-tenant, cloud-connected restaurant operating system. It covers
+Tasty Grill is a computer-deployed restaurant point-of-sale and management system. It covers
 authentication, restaurant auto-provisioning, Products & Categories, the POS/sales
 screen with cart & payments (Cash / EFTPOS / Bank Transfer / BSP / Kina Bank / ANZ /
 Westpac / Other), receipt printing, orders, a sales dashboard, tables, kitchen
