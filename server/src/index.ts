@@ -63,8 +63,27 @@ function rateLimit(max: number, windowMs: number) {
   };
 }
 
+async function bootstrapInMemoryDb(): Promise<void> {
+  const { MongoMemoryReplSet } = await import('mongodb-memory-server');
+  const nodePath = await import('node:path');
+  const nodeFs = await import('node:fs');
+  const tmpDir = nodePath.join(process.cwd(), '.tmp');
+  if (!nodeFs.existsSync(tmpDir)) nodeFs.mkdirSync(tmpDir, { recursive: true });
+  process.env.TEMP = tmpDir;
+  process.env.TMP = tmpDir;
+  const mongod = await MongoMemoryReplSet.create({ replSet: { count: 1 } });
+  process.env.MONGODB_URI = mongod.getUri();
+  console.log(`[dev] in-memory MongoDB ready at ${mongod.getUri()}`);
+  const { runSeed } = await import('./seed/seed.js');
+  await runSeed();
+  (globalThis as any).__mongod = mongod;
+}
+
 async function main() {
   assertEnv();
+  if (!process.env.MONGODB_URI) {
+    await bootstrapInMemoryDb();
+  }
   await connectDb();
 
   const app = express();
@@ -115,6 +134,18 @@ async function main() {
   app.use('/api/admin', adminRouter);
   app.use('/api/owner', ownerRouter);
   app.use('/api/broadcasts', broadcastRouter);
+
+  // Serve the built Angular client (if present) so a single service can host
+  // both the API and the SPA (used for Render.com / single-service deploys).
+  const clientDir = path.resolve(__dirname, '../../client/dist/tasty-grill');
+  if (fs.existsSync(clientDir)) {
+    app.use(express.static(clientDir));
+    app.get(/^\/(?!api|uploads).*/, (_req, res) => {
+      const indexFile = path.join(clientDir, 'index.html');
+      if (fs.existsSync(indexFile)) res.sendFile(indexFile);
+      else res.status(404).send('Not found');
+    });
+  }
 
   app.use(notFound);
   app.use(errorHandler);

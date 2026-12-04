@@ -1,0 +1,21 @@
+services:
+  - type: web
+    name: tasty-grill
+    env: node
+    plan: free
+    buildCommand: npm install && npm run build
+    startCommand: npm run start
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 7d
+      - key: CORS_ORIGIN
+        value: ""
+      # Optional: set MONGODB_URI to a MongoDB Atlas connection string for
+      # persistent data. If omitted, the app boots an in-memory MongoDB and
+      # seeds demo accounts on every start (data resets on restart).
+      # - key: MONGODB_URI
+      #   sync: false
