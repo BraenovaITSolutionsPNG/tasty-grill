@@ -27,20 +27,6 @@ import { IconComponent } from '../../shared/icon.component';
       </div>
 
       <div class="kai-card section" *ngIf="loaded()">
-        <h3>Branding</h3>
-        <div class="grid2">
-          <div><label>Accent color</label><input class="input color" type="color" [(ngModel)]="form.accentColor" /></div>
-        </div>
-        <label>Cover image</label>
-        <div class="img-actions">
-          <label class="btn btn-ghost file-btn">Upload<input type="file" accept="image/*" (change)="onFile($event, 'coverImageUrl')" hidden /></label>
-          <button type="button" class="btn btn-ghost" *ngIf="form.coverImageUrl" (click)="form.coverImageUrl = ''">Remove</button>
-        </div>
-        <div class="img-preview" *ngIf="form.coverImageUrl; else noCover" [style.background-image]="'url(' + form.coverImageUrl + ')'"></div>
-        <ng-template #noCover><div class="img-preview placeholder">No cover image</div></ng-template>
-      </div>
-
-      <div class="kai-card section" *ngIf="loaded()">
         <h3>Loyalty program</h3>
         <div class="row spread">
           <strong>Enable loyalty</strong>
@@ -105,37 +91,5 @@ export class SettingsComponent implements OnInit {
       next: () => { this.saving.set(false); this.saved.set(true); setTimeout(() => this.saved.set(false), 2000); },
       error: (e) => { this.saving.set(false); this.error.set(e?.error?.error ?? 'Failed'); },
     });
-  }
-
-  onFile(evt: Event, field: 'coverImageUrl'): void {
-    const input = evt.target as HTMLInputElement;
-    const file = input.files?.[0];
-    if (!file) return;
-    if (!file.type.startsWith('image/')) { this.error.set('Please select an image file'); return; }
-    if (file.size > 8 * 1024 * 1024) { this.error.set('Image must be 8MB or smaller'); return; }
-    const reader = new FileReader();
-    reader.onload = () => {
-      const img = new Image();
-      img.onload = () => {
-        const max = 1920;
-        let width = img.width; let height = img.height;
-        if (width > max || height > max) {
-          if (width >= height) { height = Math.round((height * max) / width); width = max; }
-          else { width = Math.round((width * max) / height); height = max; }
-        }
-        const canvas = document.createElement('canvas');
-        canvas.width = width; canvas.height = height;
-        const ctx = canvas.getContext('2d');
-        if (!ctx) { this.form[field] = String(reader.result); return; }
-        ctx.drawImage(img, 0, 0, width, height);
-        this.form[field] = canvas.toDataURL('image/jpeg', 0.82);
-        this.error.set(null);
-      };
-      img.onerror = () => this.error.set('Could not read that image');
-      img.src = String(reader.result);
-    };
-    reader.onerror = () => this.error.set('Could not read that file');
-    reader.readAsDataURL(file);
-    input.value = '';
   }
 }
