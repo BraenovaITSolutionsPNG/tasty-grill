@@ -7,6 +7,7 @@ import { AuthService } from '../../core/auth.service';
 import { Order, DiningTable, OrderItem } from '../../core/models';
 import { formatKina } from '../../core/format';
 import { IconComponent } from '../../shared/icon.component';
+import { DialogService } from '../../shared/dialog.service';
 
 type Column = 'open' | 'preparing' | 'ready';
 const COLS: Column[] = ['open', 'preparing', 'ready'];
@@ -68,6 +69,7 @@ const COL_INDEX: Record<Column, number> = { open: 0, preparing: 1, ready: 2 };
                 <button class="btn btn-primary small" *ngIf="col === 'open'" (click)="advance(o, 'preparing')">Start</button>
                 <button class="btn btn-primary small" *ngIf="col === 'preparing'" (click)="advance(o, 'ready')">Ready</button>
                 <button class="btn btn-primary small" *ngIf="col === 'ready'" (click)="advance(o, 'served')">Served</button>
+                <button class="btn btn-ghost small" (click)="voidOrder(o)">Void</button>
               </div>
             </div>
           </div>
@@ -128,6 +130,7 @@ const COL_INDEX: Record<Column, number> = { open: 0, preparing: 1, ready: 2 };
 export class KitchenComponent implements OnInit, OnDestroy {
   private api = inject(ApiService);
   private auth = inject(AuthService);
+  private dialog = inject(DialogService);
   orders = signal<Order[]>([]);
   tables = signal<DiningTable[]>([]);
   columns = COLS;
@@ -223,6 +226,11 @@ export class KitchenComponent implements OnInit, OnDestroy {
     this.api.post(`/api/kitchen/${o.id}/advance`, { action }).subscribe({ next: () => this.load(true), error: (e) => this.error.set(e?.error?.error ?? 'Failed') });
   }
   recall(o: Order): void { this.advance(o, 'recall'); }
+
+  async voidOrder(o: Order): Promise<void> {
+    if (!(await this.dialog.confirm({ title: 'Void order', message: `Void order #${o.orderNumber}? This cancels it and removes it from the kitchen.`, danger: true, confirmText: 'Void' }))) return;
+    this.api.post(`/api/kitchen/${o.id}/void`, {}).subscribe({ next: () => this.load(true), error: (e) => this.error.set(e?.error?.error ?? 'Failed') });
+  }
 
   bumpItem(o: Order, it: OrderItem): void {
     if (!it.id) return;

@@ -13,6 +13,8 @@ export const env = {
   jwtSecret: process.env.JWT_SECRET ?? 'dev-insecure-secret-change-me',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN ?? '7d',
   nodeEnv: process.env.NODE_ENV ?? 'development',
+  // Comma-separated allowed CORS origins; empty = allow all (dev only).
+  corsOrigin: process.env.CORS_ORIGIN ?? '',
 } as const;
 
 export function assertEnv(): void {

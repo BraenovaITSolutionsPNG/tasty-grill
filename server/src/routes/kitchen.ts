@@ -3,7 +3,7 @@ import { OrderModel } from '../models/index.js';
 import { asyncHandler } from '../middleware/error.js';
 import { requireAuth, loadUser, resolveTenant } from '../middleware/auth.js';
 import { serialize } from '../utils/serialize.js';
-import { advanceKitchen, bumpItem, toggleRush } from '../services/orders.js';
+import { advanceKitchen, bumpItem, toggleRush, voidKitchenOrder } from '../services/orders.js';
 
 export const kitchenRouter = Router();
 kitchenRouter.use(requireAuth, loadUser, resolveTenant);
@@ -35,6 +35,19 @@ kitchenRouter.post(
       req.tenant!.restaurantId,
       req.tenant!.role,
       String(req.body.action ?? ''),
+    );
+    res.json(serialize(order));
+  }),
+);
+
+// POST /api/kitchen/:id/void — cancel a mistaken kitchen order
+kitchenRouter.post(
+  '/:id/void',
+  asyncHandler(async (req, res) => {
+    const order = await voidKitchenOrder(
+      req.params.id,
+      req.tenant!.restaurantId,
+      req.tenant!.role,
     );
     res.json(serialize(order));
   }),

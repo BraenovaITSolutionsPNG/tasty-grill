@@ -41,12 +41,40 @@ import { ownerRouter } from './routes/owner.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
+// Simple in-memory fixed-window rate limiter (per IP).
+function rateLimit(max: number, windowMs: number) {
+  const hits = new Map<string, { count: number; ts: number }>();
+  return (req: express.Request, res: express.Response, next: express.NextFunction): void => {
+    const key = req.ip ?? 'unknown';
+    const now = Date.now();
+    const entry = hits.get(key);
+    if (!entry || now - entry.ts > windowMs) {
+      hits.set(key, { count: 1, ts: now });
+      next();
+      return;
+    }
+    entry.count += 1;
+    if (entry.count > max) {
+      res.status(429).json({ error: 'Too many requests, please slow down' });
+      return;
+    }
+    next();
+  };
+}
+
 async function main() {
   assertEnv();
   await connectDb();
 
   const app = express();
-  app.use(cors());
+  app.set('trust proxy', 1);
+  app.use(cors({ origin: env.corsOrigin ? env.corsOrigin.split(',').map((s) => s.trim()).filter(Boolean) : true }));
+  app.use((req, res, next) => {
+    res.setHeader('X-Content-Type-Options', 'nosniff');
+    res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+    res.setHeader('Referrer-Policy', 'no-referrer');
+    next();
+  });
   app.use(express.json({ limit: '12mb' }));
   app.use(express.urlencoded({ extended: true }));
 
@@ -57,7 +85,7 @@ async function main() {
 
   app.get('/api/health', (_req, res) => res.json({ ok: true }));
 
-  app.use('/api/auth', authRouter);
+  app.use('/api/auth', rateLimit(30, 60_000), authRouter);
   app.use('/api/categories', categoriesRouter);
   app.use('/api/products', productsRouter);
   app.use('/api/tables', tablesRouter);

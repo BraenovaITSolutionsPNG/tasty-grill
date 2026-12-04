@@ -301,6 +301,24 @@ export async function addPayment(orderId: string, restaurantId: string, method: 
   return order;
 }
 
+// Voids/cancels a kitchen order (mistake) and frees its table.
+export async function voidKitchenOrder(orderId: string, restaurantId: string, actorRole: string) {
+  if (actorRole !== 'kitchen') throw new ApiError(403, 'Only kitchen staff can update orders');
+  const order = await OrderModel.findOne({ _id: orderId, restaurantId });
+  if (!order) throw new ApiError(404, 'Order not found or access denied');
+  if (order.status === 'paid' || order.status === 'served') {
+    throw new ApiError(400, 'A paid or served order cannot be voided');
+  }
+  order.status = 'cancelled';
+  order.updatedAt = new Date();
+  await order.save();
+  if (order.tableId && order.orderType === 'dine_in') {
+    await DiningTableModel.updateOne({ _id: order.tableId, restaurantId }, { $set: { status: 'available' } });
+  }
+  emitOrderUpdate(restaurantId);
+  return order;
+}
+
 // Marks a single order item ready; when every item is ready the order is ready.
 export async function bumpItem(orderId: string, restaurantId: string, itemId: string, actorRole: string) {
   if (actorRole !== 'kitchen') throw new ApiError(403, 'Only kitchen staff can update orders');

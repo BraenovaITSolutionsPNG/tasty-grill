@@ -74,7 +74,7 @@ const NAV_GROUPS: { key: string; label: string; paths: string[] }[] = [
           <button class="btn btn-ghost" (click)="toggleCollapse()"><kai-icon name="menu"></kai-icon></button>
           <div class="spacer"></div>
           <span class="user-chip" *ngIf="auth.user() as u">{{ u.fullName || u.email }}</span>
-          <button class="btn btn-ghost" (click)="logout()">Logout</button>
+          <button class="btn btn-danger" (click)="logout()">Logout</button>
         </header>
         <main class="content">
           <router-outlet />
