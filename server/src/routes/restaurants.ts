@@ -29,6 +29,7 @@ restaurantsRouter.put(
       'legalName',
       'taxId',
       'address',
+      'currency',
       'coverImageUrl',
       'accentColor',
       'receiptHeader',

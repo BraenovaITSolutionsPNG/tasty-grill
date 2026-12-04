@@ -20,7 +20,7 @@ import { IconComponent } from '../../shared/icon.component';
           <div><label>Restaurant name</label><input class="input" [(ngModel)]="form.name" /></div>
           <div><label>Legal business name</label><input class="input" [(ngModel)]="form.legalName" /></div>
           <div><label>Tax ID</label><input class="input" [(ngModel)]="form.taxId" /></div>
-          <div><label>Currency</label><input class="input" [(ngModel)]="form.currency" disabled /></div>
+          <div><label>Currency</label><input class="input" [(ngModel)]="form.currency" /></div>
           <div class="full"><label>Address</label><input class="input" [(ngModel)]="form.address" /></div>
           <div><label>Tax rate (%)</label><input class="input" type="number" [(ngModel)]="form.taxRate" /></div>
         </div>
