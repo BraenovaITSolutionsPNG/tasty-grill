@@ -212,7 +212,7 @@ export class ShellComponent implements OnInit {
       '/bills': 'bills', '/cashup': 'cashup', '/reports': 'reports', '/accounting': 'accounting', '/loyalty': 'loyalty',
       '/reservations': 'reservations', '/promotions': 'promotions', '/digital-menu': 'digital-menu', '/online-order-settings': 'globe',
       '/staff': 'staff', '/shifts': 'shifts', '/messages': 'messages', '/year-end-close': 'year-end-close',
-      '/settings': 'settings', '/subscription': 'subscription', '/owner': 'owner',
+      '/settings': 'settings-alt', '/subscription': 'subscription', '/owner': 'owner',
     };
     return map[path] ?? 'dot';
   }
