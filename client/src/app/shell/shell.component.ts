@@ -35,6 +35,7 @@ const NAV_GROUPS: { key: string; label: string; paths: string[] }[] = [
           <ng-container *ngIf="!collapsed(); else flatNav">
             <ng-container *ngFor="let g of groups()">
               <button class="nav-group-head" (click)="toggleGroup(g.key)">
+                <span class="nav-ico"><kai-icon [name]="g.key"></kai-icon></span>
                 <span class="nav-label">{{ g.label }}</span>
                 <span class="caret" [class.open]="!isGroupCollapsed(g.key)"><kai-icon name="chevron"></kai-icon></span>
               </button>
