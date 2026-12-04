@@ -30,15 +30,7 @@ import { IconComponent } from '../../shared/icon.component';
         <h3>Branding</h3>
         <div class="grid2">
           <div><label>Accent color</label><input class="input color" type="color" [(ngModel)]="form.accentColor" /></div>
-          <div><label>Logo</label>
-            <div class="img-actions">
-              <label class="btn btn-ghost file-btn">Upload<input type="file" accept="image/*" (change)="onFile($event, 'logoUrl')" hidden /></label>
-              <button type="button" class="btn btn-ghost" *ngIf="form.logoUrl" (click)="form.logoUrl = ''">Remove</button>
-            </div>
-          </div>
         </div>
-        <div class="logo-preview" *ngIf="form.logoUrl; else noLogo" [style.background-image]="'url(' + form.logoUrl + ')'"></div>
-        <ng-template #noLogo><div class="logo-preview placeholder">No logo</div></ng-template>
         <label>Cover image</label>
         <div class="img-actions">
           <label class="btn btn-ghost file-btn">Upload<input type="file" accept="image/*" (change)="onFile($event, 'coverImageUrl')" hidden /></label>
@@ -115,7 +107,7 @@ export class SettingsComponent implements OnInit {
     });
   }
 
-  onFile(evt: Event, field: 'logoUrl' | 'coverImageUrl'): void {
+  onFile(evt: Event, field: 'coverImageUrl'): void {
     const input = evt.target as HTMLInputElement;
     const file = input.files?.[0];
     if (!file) return;
@@ -125,7 +117,7 @@ export class SettingsComponent implements OnInit {
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const max = field === 'coverImageUrl' ? 1920 : 1024;
+        const max = 1920;
         let width = img.width; let height = img.height;
         if (width > max || height > max) {
           if (width >= height) { height = Math.round((height * max) / width); width = max; }
