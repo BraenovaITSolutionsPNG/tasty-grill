@@ -62,7 +62,7 @@ a { color: var(--primary); text-decoration: none; }
   font-weight: 500;
   transition: all 0.12s ease;
 }
-.btn:hover { background: #f8fafc; }
+.btn:hover { background: rgba(185,28,28,.12); }
 .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
 .btn-primary:hover { background: var(--primary-dark); }
 .btn-danger { background: var(--danger); border-color: var(--danger); color: #fff; }

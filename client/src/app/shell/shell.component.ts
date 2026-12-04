@@ -110,11 +110,11 @@ const NAV_GROUPS: { key: string; label: string; paths: string[] }[] = [
     .sidebar.collapsed .brand { padding: 12px 8px; }
     nav { display: flex; flex-direction: column; padding: 8px; gap: 2px; overflow-y: auto; }
     .nav-group-head { display: flex; align-items: center; gap: 12px; width: 100%; padding: 8px 12px; background: none; border: none; color: #fff; font-weight: 600; font-size: 12px; letter-spacing: .4px; text-transform: uppercase; cursor: pointer; }
-    .nav-group-head:hover { color: #fff; }
+    .nav-group-head:hover { background: rgba(255,255,255,.15); color: #fff; }
     .nav-group-head .caret { margin-left: auto; display: inline-flex; transition: transform .15s; }
     .nav-group-head .caret.open { transform: rotate(180deg); }
     .nav-link { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: 9px; color: #fff; font-weight: 500; }
-    .nav-link:hover { background: rgba(255,255,255,.06); color: #fff; }
+    .nav-link:hover { background: rgba(255,255,255,.15); color: #fff; }
     .nav-link.active { background: var(--primary); color: #fff; }
     .nav-ico { width: 20px; text-align: center; flex: 0 0 auto; font-size: 18px; display: inline-flex; align-items: center; justify-content: center; }
     .sidebar-foot { margin-top: auto; padding: 12px 16px; }
