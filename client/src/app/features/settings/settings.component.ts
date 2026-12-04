@@ -125,7 +125,7 @@ export class SettingsComponent implements OnInit {
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const max = 1024;
+        const max = field === 'coverImageUrl' ? 1920 : 1024;
         let width = img.width; let height = img.height;
         if (width > max || height > max) {
           if (width >= height) { height = Math.round((height * max) / width); width = max; }

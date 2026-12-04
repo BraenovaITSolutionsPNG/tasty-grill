@@ -148,7 +148,7 @@ export class OnlineOrderSettingsComponent implements OnInit {
     reader.onload = () => {
       const img = new Image();
       img.onload = () => {
-        const max = 1024;
+        const max = 1920;
         let width = img.width; let height = img.height;
         if (width > max || height > max) {
           if (width >= height) { height = Math.round((height * max) / width); width = max; }
