@@ -118,11 +118,11 @@ const NAV_GROUPS: { key: string; label: string; paths: string[] }[] = [
     .nav-link.active { background: var(--primary); color: #fff; }
     .nav-ico { width: 20px; text-align: center; flex: 0 0 auto; font-size: 18px; display: inline-flex; align-items: center; justify-content: center; }
     .sidebar-foot { margin-top: auto; padding: 12px 16px; }
-    .restaurant-name { font-size: 12px; color: #94a3b8; display: flex; align-items: center; gap: 8px; }
-    .restaurant-name .rest-name { color: #e2e8f0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .restaurant-name .version { margin-left: auto; font-size: 11px; font-weight: 600; color: #cbd5e1; background: rgba(148,163,184,.2); padding: 1px 6px; border-radius: 999px; }
-    .developed { margin-top: 6px; font-size: 11px; color: #64748b; }
-    .developed strong { color: #94a3b8; font-weight: 600; }
+    .restaurant-name { font-size: 12px; color: #fff; display: flex; align-items: center; gap: 8px; }
+    .restaurant-name .rest-name { color: #fff; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .restaurant-name .version { margin-left: auto; font-size: 11px; font-weight: 600; color: #fff; background: rgba(255,255,255,.2); padding: 1px 6px; border-radius: 999px; }
+    .developed { margin-top: 6px; font-size: 11px; color: #fff; }
+    .developed strong { color: #fff; font-weight: 600; }
     .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
     .topbar { display: flex; align-items: center; gap: 10px; padding: 10px 18px; background: var(--surface); border-bottom: 1px solid var(--border); }
     .spacer { flex: 1; }
