@@ -41,6 +41,7 @@ messagesRouter.get(
     const filter: Record<string, unknown> = {};
     if (req.query.restaurantId) filter.restaurantId = req.query.restaurantId;
     else filter.userId = req.authUser!.id;
+    if (req.query.status) filter.status = req.query.status;
     const items = await MessageModel.find(filter).sort({ createdAt: -1 }).lean();
     res.json(serialize(items));
   }),
@@ -52,6 +53,12 @@ messagesRouter.put(
     const update: Record<string, unknown> = {};
     if (req.body.status !== undefined) update.status = req.body.status;
     if (req.body.status === 'read') update.readAt = new Date();
+    if (req.body.starred !== undefined) update.starred = req.body.starred;
+    if (req.body.reply !== undefined) {
+      update.reply = req.body.reply;
+      update.repliedAt = new Date();
+      update.repliedBy = req.authUser!.id;
+    }
     const item = await MessageModel.findOneAndUpdate(
       { _id: req.params.id },
       { $set: update },

@@ -30,8 +30,11 @@ export const ORDER_STATUSES = [
 ] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 
-export const ORDER_TYPES = ['dine_in', 'takeaway'] as const;
+export const ORDER_TYPES = ['dine_in', 'takeaway', 'delivery'] as const;
 export type OrderType = (typeof ORDER_TYPES)[number];
+
+export const DISCOUNT_TYPES = ['none', 'percent', 'amount'] as const;
+export type DiscountType = (typeof DISCOUNT_TYPES)[number];
 
 export const ORDER_SOURCES = ['pos', 'self_service'] as const;
 export type OrderSource = (typeof ORDER_SOURCES)[number];

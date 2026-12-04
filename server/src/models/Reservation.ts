@@ -13,6 +13,7 @@ const ReservationSchema = new Schema(
     durationMinutes: { type: Number, default: 90 },
     status: { type: String, default: 'pending' },
     notes: { type: String, default: null },
+    deposit: { type: Number, default: 0 },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
   },
   { timestamps: { createdAt: true, updatedAt: true } },

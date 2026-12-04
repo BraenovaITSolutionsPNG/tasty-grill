@@ -36,7 +36,7 @@ export async function runSeed(): Promise<void> {
     const { restaurantId } = await provisionTenant({
       userId: String(user._id),
       email,
-      fullName: 'Demo Owner',
+      fullName: 'Owner',
       businessName: 'Tasty Grill',
       plan: 'professional',
     });

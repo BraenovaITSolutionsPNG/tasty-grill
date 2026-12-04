@@ -9,6 +9,7 @@ const LoyaltyTransactionSchema = new Schema(
     points: { type: Number, required: true },
     balanceAfter: { type: Number, required: true },
     description: { type: String, default: null },
+    expiresAt: { type: Date, default: null },
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
   },
   { timestamps: { createdAt: true, updatedAt: false } },

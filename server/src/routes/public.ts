@@ -40,6 +40,14 @@ publicRouter.get(
       products: serialize(products),
       tables: serialize(tables),
       promotions: serialize(promotions),
+      settings: {
+        isOpen: restaurant.onlineOrderOpen !== false,
+        minOrder: Number(restaurant.onlineMinOrder ?? 0),
+        deliveryFee: Number(restaurant.onlineDeliveryFee ?? 0),
+        businessHours: restaurant.onlineBusinessHours ?? null,
+        accentColor: restaurant.accentColor ?? null,
+        coverImageUrl: restaurant.coverImageUrl ?? null,
+      },
     });
   }),
 );
@@ -48,17 +56,29 @@ publicRouter.get(
 publicRouter.post(
   '/orders',
   asyncHandler(async (req, res) => {
+    const restaurantId = String(req.body.restaurantId ?? '');
+    const restaurant = await RestaurantModel.findById(restaurantId).lean();
+    if (!restaurant) throw new ApiError(404, 'Restaurant not found');
+    if (!restaurant.onlineOrderingEnabled) {
+      throw new ApiError(403, 'Online ordering is disabled');
+    }
+    if (restaurant.onlineOrderOpen === false) {
+      throw new ApiError(403, 'Online ordering is currently closed');
+    }
+    const orderType = req.body.orderType ?? 'takeaway';
     const order = await createOrder({
-      restaurantId: String(req.body.restaurantId ?? ''),
+      restaurantId,
       createdBy: null,
       items: req.body.items ?? [],
-      orderType: req.body.orderType ?? 'takeaway',
+      orderType,
       tableId: req.body.tableId ?? null,
       source: 'self_service',
       customerName: req.body.customerName ?? null,
       customerPhone: req.body.customerPhone ?? null,
       customerNotes: req.body.customerNotes ?? null,
       takePayment: false,
+      minOrder: Number(restaurant.onlineMinOrder ?? 0),
+      deliveryFee: orderType === 'delivery' ? Number(restaurant.onlineDeliveryFee ?? 0) : 0,
     });
     res.status(201).json(serialize(order));
   }),

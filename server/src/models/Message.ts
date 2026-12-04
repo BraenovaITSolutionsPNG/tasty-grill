@@ -10,6 +10,10 @@ const MessageSchema = new Schema(
     message: { type: String, required: true },
     status: { type: String, enum: ['new', 'read', 'archived'], default: 'new' },
     readAt: { type: Date, default: null },
+    starred: { type: Boolean, default: false },
+    reply: { type: String, default: null },
+    repliedAt: { type: Date, default: null },
+    repliedBy: { type: Schema.Types.ObjectId, ref: 'User', default: null },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );

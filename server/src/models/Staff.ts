@@ -10,6 +10,11 @@ const StaffSchema = new Schema(
       default: 'cashier',
     },
     isActive: { type: Boolean, default: true },
+    lastActiveAt: { type: Date, default: null },
+    roleHistory: {
+      type: [{ role: String, at: Date, by: { type: Schema.Types.ObjectId, ref: 'User', default: null } }],
+      default: [],
+    },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );

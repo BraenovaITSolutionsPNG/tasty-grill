@@ -99,3 +99,10 @@ a { color: var(--primary); text-decoration: none; }
 .muted { color: var(--muted); }
 .row { display: flex; align-items: center; gap: 12px; }
 .spread { justify-content: space-between; }
+
+@media print {
+  .sidebar, .topbar { display: none !important; }
+  .no-print { display: none !important; }
+  body { background: #fff; }
+  .kai-card { break-inside: avoid; box-shadow: none; }
+}

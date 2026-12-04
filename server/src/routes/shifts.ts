@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import { ShiftModel, ShiftScheduleModel, StaffModel } from '../models/index.js';
+import { ShiftModel, ShiftScheduleModel, StaffModel, UserModel } from '../models/index.js';
 import { asyncHandler, ApiError } from '../middleware/error.js';
 import { requireAuth, loadUser, resolveTenant, requireRole } from '../middleware/auth.js';
 import { serialize } from '../utils/serialize.js';
@@ -17,13 +17,26 @@ shiftsRouter.get(
       .lean();
     const staffIds = [...new Set(shifts.map((s) => String(s.staffId)))];
     const staff = await StaffModel.find({ _id: { $in: staffIds } }).lean();
-    const nameById = new Map(staff.map((s) => [String(s._id), s]));
-    res.json(
-      serialize(shifts).map((s: Record<string, unknown>) => {
-        const member = nameById.get(String(s.staffId));
-        return { ...s, staff: member ? { role: member.role } : null };
-      }),
-    );
+    const userIds = [...new Set(staff.map((s) => String(s.userId)))];
+    const users = userIds.length ? await UserModel.find({ _id: { $in: userIds } }).select({ fullName: 1, email: 1 }).lean() : [];
+    const userName = new Map(users.map((u) => [String(u._id), u.fullName || u.email]));
+    const staffById = new Map(staff.map((s) => [String(s._id), s]));
+    const result = shifts.map((s) => {
+      const member = staffById.get(String(s.staffId));
+      const name = member ? userName.get(String(member.userId)) ?? null : null;
+      return { ...serialize(s), staffName: name, staffRole: member?.role ?? null };
+    });
+    res.json(result);
+  }),
+);
+
+// DELETE /api/shifts/:id
+shiftsRouter.delete(
+  '/:id',
+  requireRole('owner', 'manager'),
+  asyncHandler(async (req, res) => {
+    await ShiftModel.findOneAndDelete({ _id: req.params.id, restaurantId: req.tenant!.restaurantId });
+    res.json({ ok: true });
   }),
 );
 
@@ -72,7 +85,18 @@ shiftsRouter.get(
     const items = await ShiftScheduleModel.find({ restaurantId: req.tenant!.restaurantId })
       .sort({ scheduleDate: 1, startTime: 1 })
       .lean();
-    res.json(serialize(items));
+    const staffIds = [...new Set(items.map((s) => String(s.staffId)))];
+    const staff = staffIds.length ? await StaffModel.find({ _id: { $in: staffIds } }).lean() : [];
+    const userIds = [...new Set(staff.map((s) => String(s.userId)))];
+    const users = userIds.length ? await UserModel.find({ _id: { $in: userIds } }).select({ fullName: 1, email: 1 }).lean() : [];
+    const userName = new Map(users.map((u) => [String(u._id), u.fullName || u.email]));
+    const staffById = new Map(staff.map((s) => [String(s._id), s]));
+    const result = items.map((s) => {
+      const member = staffById.get(String(s.staffId));
+      const name = member ? userName.get(String(member.userId)) ?? null : null;
+      return { ...serialize(s), staffName: name };
+    });
+    res.json(result);
   }),
 );
 
@@ -80,16 +104,20 @@ shiftsRouter.post(
   '/schedules',
   requireRole('owner', 'manager'),
   asyncHandler(async (req, res) => {
+    const userId = String(req.body.staffId ?? '');
+    const member = await StaffModel.findOne({ userId, restaurantId: req.tenant!.restaurantId }).lean();
+    if (!member) throw new ApiError(400, 'Staff member not found');
     const item = await ShiftScheduleModel.create({
       restaurantId: req.tenant!.restaurantId,
-      staffId: req.body.staffId,
+      staffId: member._id,
       scheduleDate: req.body.scheduleDate,
       startTime: req.body.startTime,
       endTime: req.body.endTime,
       notes: req.body.notes ?? '',
       createdBy: req.authUser!.id,
     });
-    res.status(201).json(serialize(item));
+    const user = await UserModel.findById(member.userId).select({ fullName: 1, email: 1 }).lean();
+    res.status(201).json({ ...serialize(item), staffName: user?.fullName || user?.email || null });
   }),
 );
 

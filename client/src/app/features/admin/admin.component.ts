@@ -60,15 +60,6 @@ const PLANS = ['starter', 'business', 'professional'];
       </div>
 
       <div class="overview-grid">
-        <div class="kai-card" style="padding:16px">
-          <h3 style="margin-top:0">Plan breakdown</h3>
-          <table class="table" *ngIf="o.planBreakdown.length; else noPlans">
-            <thead><tr><th>Plan</th><th>Businesses</th></tr></thead>
-            <tbody><tr *ngFor="let p of o.planBreakdown"><td style="text-transform:capitalize">{{ p.plan }}</td><td>{{ p.count }}</td></tr></tbody>
-          </table>
-          <ng-template #noPlans><p class="muted">No businesses yet.</p></ng-template>
-        </div>
-
         <div class="kai-card" style="padding:16px" *ngIf="o.signupsByDay.length">
           <h3 style="margin-top:0">Signups</h3>
           <table class="table">

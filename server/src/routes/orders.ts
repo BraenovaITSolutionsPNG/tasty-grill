@@ -3,7 +3,7 @@ import { OrderModel, DiningTableModel } from '../models/index.js';
 import { asyncHandler, ApiError } from '../middleware/error.js';
 import { requireAuth, loadUser, resolveTenant, requireRole } from '../middleware/auth.js';
 import { serialize } from '../utils/serialize.js';
-import { createOrder, addPayment } from '../services/orders.js';
+import { createOrder, addPayment, addRefund } from '../services/orders.js';
 import type { OrderType, PaymentMethod } from '../models/enums.js';
 
 export const ordersRouter = Router();
@@ -53,6 +53,11 @@ ordersRouter.post(
       tableId: req.body.tableId ?? null,
       source: 'pos',
       takePayment: req.body.takePayment !== false,
+      customerName: req.body.customerName ?? null,
+      customerPhone: req.body.customerPhone ?? null,
+      customerNotes: req.body.customerNotes ?? null,
+      discountType: (req.body.discountType ?? 'none') as 'none' | 'percent' | 'amount',
+      discountValue: Number(req.body.discountValue ?? 0),
     });
     res.status(201).json(serialize(order));
   }),
@@ -69,6 +74,23 @@ ordersRouter.post(
       req.body.method as PaymentMethod,
       Number(req.body.amount),
       req.body.reference ?? null,
+    );
+    res.json(serialize(order));
+  }),
+);
+
+// POST /api/orders/:id/refunds — record a refund
+ordersRouter.post(
+  '/:id/refunds',
+  requireRole('owner', 'manager', 'cashier'),
+  asyncHandler(async (req, res) => {
+    const order = await addRefund(
+      req.params.id,
+      req.tenant!.restaurantId,
+      Number(req.body.amount),
+      String(req.body.method ?? 'cash'),
+      req.body.reason ?? null,
+      req.authUser!.id,
     );
     res.json(serialize(order));
   }),

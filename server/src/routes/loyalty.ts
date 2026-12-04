@@ -1,25 +1,20 @@
 import { Router } from 'express';
-import {
-  CustomerModel,
-  LoyaltyTransactionModel,
-  RestaurantModel,
-} from '../models/index.js';
+import { CustomerModel, LoyaltyTransactionModel, RewardModel } from '../models/index.js';
 import { asyncHandler, ApiError } from '../middleware/error.js';
 import { requireAuth, loadUser, resolveTenant, requireRole } from '../middleware/auth.js';
-import { requirePlan } from '../middleware/plan.js';
 import { serialize } from '../utils/serialize.js';
 
 export const loyaltyRouter = Router();
-loyaltyRouter.use(requireAuth, loadUser, resolveTenant, requirePlan('/loyalty'));
+loyaltyRouter.use(requireAuth, loadUser, resolveTenant);
 
-// GET /api/loyalty/customers
+// Customers
 loyaltyRouter.get(
   '/customers',
   asyncHandler(async (req, res) => {
-    const customers = await CustomerModel.find({ restaurantId: req.tenant!.restaurantId })
-      .sort({ name: 1 })
+    const items = await CustomerModel.find({ restaurantId: req.tenant!.restaurantId })
+      .sort({ loyaltyPoints: -1 })
       .lean();
-    res.json(serialize(customers));
+    res.json(serialize(items));
   }),
 );
 
@@ -34,6 +29,8 @@ loyaltyRouter.post(
       name,
       phone: req.body.phone ?? null,
       email: req.body.email ?? null,
+      birthday: req.body.birthday ?? null,
+      notes: req.body.notes ?? null,
     });
     res.status(201).json(serialize(customer));
   }),
@@ -44,7 +41,7 @@ loyaltyRouter.put(
   requireRole('owner', 'manager'),
   asyncHandler(async (req, res) => {
     const update: Record<string, unknown> = {};
-    for (const key of ['name', 'phone', 'email'] as const) {
+    for (const key of ['name', 'phone', 'email', 'birthday', 'notes'] as const) {
       if (req.body[key] !== undefined) update[key] = req.body[key];
     }
     const customer = await CustomerModel.findOneAndUpdate(
@@ -57,25 +54,56 @@ loyaltyRouter.put(
   }),
 );
 
-// GET /api/loyalty/transactions?customerId=
-loyaltyRouter.get(
-  '/transactions',
+loyaltyRouter.delete(
+  '/customers/:id',
+  requireRole('owner', 'manager'),
   asyncHandler(async (req, res) => {
-    const filter: Record<string, unknown> = { restaurantId: req.tenant!.restaurantId };
-    if (req.query.customerId) filter.customerId = req.query.customerId;
-    const txns = await LoyaltyTransactionModel.find(filter).sort({ createdAt: -1 }).lean();
-    res.json(serialize(txns));
+    const customer = await CustomerModel.findOneAndDelete({
+      _id: req.params.id,
+      restaurantId: req.tenant!.restaurantId,
+    }).lean();
+    if (!customer) throw new ApiError(404, 'Customer not found');
+    await LoyaltyTransactionModel.deleteMany({ customerId: customer._id, restaurantId: req.tenant!.restaurantId });
+    res.json({ ok: true });
   }),
 );
 
-// POST /api/loyalty/award — { customerId, points, description? }
+// All transactions (for summary totals)
+loyaltyRouter.get(
+  '/transactions',
+  asyncHandler(async (req, res) => {
+    const items = await LoyaltyTransactionModel.find({ restaurantId: req.tenant!.restaurantId })
+      .sort({ createdAt: -1 })
+      .lean();
+    res.json(serialize(items));
+  }),
+);
+
+// Transaction history
+loyaltyRouter.get(
+  '/customers/:id/transactions',
+  asyncHandler(async (req, res) => {
+    const items = await LoyaltyTransactionModel.find({
+      customerId: req.params.id,
+      restaurantId: req.tenant!.restaurantId,
+    })
+      .sort({ createdAt: -1 })
+      .lean();
+    res.json(serialize(items));
+  }),
+);
+
+// Award / redeem
 loyaltyRouter.post(
   '/award',
   requireRole('owner', 'manager'),
   asyncHandler(async (req, res) => {
     const customerId = String(req.body.customerId ?? '');
-    const points = Math.floor(Number(req.body.points));
-    if (!(points > 0)) throw new ApiError(400, 'Points must be positive');
+    const points = Number(req.body.points);
+    if (!customerId) throw new ApiError(400, 'customerId is required');
+    if (!Number.isInteger(points) || points <= 0) throw new ApiError(400, 'Points must be a positive integer');
+    const expiresAt = new Date();
+    expiresAt.setFullYear(expiresAt.getFullYear() + 1);
     const customer = await CustomerModel.findOneAndUpdate(
       { _id: customerId, restaurantId: req.tenant!.restaurantId },
       { $inc: { loyaltyPoints: points } },
@@ -85,44 +113,76 @@ loyaltyRouter.post(
     await LoyaltyTransactionModel.create({
       restaurantId: req.tenant!.restaurantId,
       customerId: customer._id,
-      type: 'bonus',
+      type: 'earned',
       points,
       balanceAfter: customer.loyaltyPoints,
-      description: req.body.description ?? 'Manual bonus',
+      description: req.body.description ?? null,
+      expiresAt,
       createdBy: req.authUser!.id,
     });
     res.json(serialize(customer));
   }),
 );
 
-// POST /api/loyalty/redeem — { customerId, points }
 loyaltyRouter.post(
   '/redeem',
   requireRole('owner', 'manager'),
   asyncHandler(async (req, res) => {
     const customerId = String(req.body.customerId ?? '');
-    const points = Math.floor(Number(req.body.points));
-    const restaurant = await RestaurantModel.findById(req.tenant!.restaurantId).lean();
-    if (!restaurant?.loyaltyEnabled) throw new ApiError(400, 'Loyalty is not enabled');
-    if (points < Number(restaurant.loyaltyMinPointsRedeem ?? 100)) {
-      throw new ApiError(400, 'Not enough points to redeem');
-    }
+    const points = Number(req.body.points);
+    if (!customerId) throw new ApiError(400, 'customerId is required');
+    if (!Number.isInteger(points) || points <= 0) throw new ApiError(400, 'Points must be a positive integer');
     const customer = await CustomerModel.findOneAndUpdate(
       { _id: customerId, restaurantId: req.tenant!.restaurantId, loyaltyPoints: { $gte: points } },
       { $inc: { loyaltyPoints: -points } },
       { new: true },
     ).lean();
     if (!customer) throw new ApiError(400, 'Insufficient points');
-    const balance = customer.loyaltyPoints;
     await LoyaltyTransactionModel.create({
       restaurantId: req.tenant!.restaurantId,
       customerId: customer._id,
       type: 'redeemed',
       points: -points,
-      balanceAfter: balance,
-      description: req.body.description ?? 'Redemption',
+      balanceAfter: customer.loyaltyPoints,
+      description: req.body.description ?? null,
       createdBy: req.authUser!.id,
     });
-    res.json({ ok: true, balance });
+    res.json(serialize(customer));
+  }),
+);
+
+// Rewards catalog
+loyaltyRouter.get(
+  '/rewards',
+  asyncHandler(async (req, res) => {
+    const items = await RewardModel.find({ restaurantId: req.tenant!.restaurantId }).sort({ points: 1 }).lean();
+    res.json(serialize(items));
+  }),
+);
+
+loyaltyRouter.post(
+  '/rewards',
+  requireRole('owner', 'manager'),
+  asyncHandler(async (req, res) => {
+    const name = String(req.body.name ?? '').trim();
+    const points = Number(req.body.points);
+    if (!name) throw new ApiError(400, 'Reward name is required');
+    if (!(points > 0)) throw new ApiError(400, 'Points must be greater than zero');
+    const reward = await RewardModel.create({
+      restaurantId: req.tenant!.restaurantId,
+      name,
+      points,
+      description: req.body.description ?? null,
+    });
+    res.status(201).json(serialize(reward));
+  }),
+);
+
+loyaltyRouter.delete(
+  '/rewards/:id',
+  requireRole('owner', 'manager'),
+  asyncHandler(async (req, res) => {
+    await RewardModel.findOneAndDelete({ _id: req.params.id, restaurantId: req.tenant!.restaurantId });
+    res.json({ ok: true });
   }),
 );

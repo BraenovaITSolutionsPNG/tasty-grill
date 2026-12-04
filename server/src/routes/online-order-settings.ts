@@ -17,13 +17,13 @@ onlineOrderSettingsRouter.get(
   }),
 );
 
-// PUT /api/online-order-settings — { onlineOrderingEnabled }
+// PUT /api/online-order-settings — update online ordering settings
 onlineOrderSettingsRouter.put(
   '/',
   asyncHandler(async (req, res) => {
     const update: Record<string, unknown> = {};
-    if (req.body.onlineOrderingEnabled !== undefined) {
-      update.onlineOrderingEnabled = req.body.onlineOrderingEnabled;
+    for (const key of ['onlineOrderingEnabled', 'onlineOrderOpen', 'onlineMinOrder', 'onlineDeliveryFee', 'onlineBusinessHours', 'accentColor', 'coverImageUrl'] as const) {
+      if (req.body[key] !== undefined) update[key] = req.body[key];
     }
     const restaurant = await RestaurantModel.findOneAndUpdate(
       { _id: req.tenant!.restaurantId },

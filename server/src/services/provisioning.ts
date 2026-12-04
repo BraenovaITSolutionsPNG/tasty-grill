@@ -99,6 +99,7 @@ export async function provisionTenant(input: ProvisionInput): Promise<ProvisionR
             categoryId: category._id,
             name: item.name,
             price: item.price,
+            needsKitchen: group.category !== 'Drinks',
             sortOrder: ++itemSort,
           })),
           { session, ordered: true },

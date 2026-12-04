@@ -26,13 +26,24 @@ restaurantsRouter.put(
     const update: Record<string, unknown> = {};
     for (const key of [
       'name',
+      'legalName',
+      'taxId',
       'address',
       'logoUrl',
+      'faviconUrl',
+      'coverImageUrl',
+      'accentColor',
+      'receiptHeader',
+      'receiptFooter',
       'loyaltyEnabled',
       'loyaltyPointsPerKina',
       'loyaltyKinaPerPoint',
       'loyaltyMinPointsRedeem',
       'onlineOrderingEnabled',
+      'onlineOrderOpen',
+      'onlineMinOrder',
+      'onlineDeliveryFee',
+      'onlineBusinessHours',
     ] as const) {
       if (req.body[key] !== undefined) update[key] = req.body[key];
     }

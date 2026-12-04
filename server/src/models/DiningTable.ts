@@ -6,8 +6,13 @@ const DiningTableSchema = new Schema(
     label: { type: String, required: true },
     status: { type: String, enum: ['available', 'occupied', 'reserved'], default: 'available' },
     capacity: { type: Number, default: 4 },
+    guests: { type: Number, default: 0 },
     positionX: { type: Number, default: 0 },
     positionY: { type: Number, default: 0 },
+    statusHistory: {
+      type: [{ status: String, at: Date, by: { type: Schema.Types.ObjectId, ref: 'User', default: null } }],
+      default: [],
+    },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );

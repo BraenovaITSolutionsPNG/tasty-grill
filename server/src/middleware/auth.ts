@@ -14,6 +14,7 @@ export interface AuthUser {
 export interface TenantContext {
   restaurantId: string;
   role: StaffRole;
+  staffId?: string;
 }
 
 // Augment Express Request with our auth data.
@@ -108,7 +109,9 @@ export async function resolveTenant(req: Request, res: Response, next: NextFunct
   req.tenant = {
     restaurantId: String(membership.restaurantId),
     role: membership.role as StaffRole,
+    staffId: String(membership._id),
   };
+  StaffModel.updateOne({ _id: membership._id }, { $set: { lastActiveAt: new Date() } }).catch(() => undefined);
   next();
 }
 

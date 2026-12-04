@@ -34,6 +34,8 @@ staffRouter.get(
         userId: String(m.userId),
         fullName: u?.fullName ?? null,
         email: u?.email ?? null,
+        lastActiveAt: m.lastActiveAt ?? null,
+        roleHistory: (m.roleHistory ?? []).map((h) => ({ role: h.role, at: h.at, by: h.by ? String(h.by) : null })),
       };
     });
     res.json(result);
@@ -87,9 +89,20 @@ staffRouter.put(
       if (role !== 'owner' && !isRoleAllowedForPlan(role, plan)) {
         throw new ApiError(400, `The ${role} role is not available on the ${plan} plan`);
       }
+      const current = await StaffModel.findById(req.params.id).lean();
+      if (current && current.role !== role) {
+        const history = [...(current.roleHistory ?? []), { role, at: new Date(), by: req.authUser!.id }];
+        update.roleHistory = history.slice(-20);
+      }
       update.role = role;
     }
     if (req.body.isActive !== undefined) update.isActive = req.body.isActive;
+    if (req.body.fullName !== undefined) {
+      await UserModel.updateOne({ _id: (await StaffModel.findById(req.params.id).lean())?.userId }, { $set: { fullName: req.body.fullName } });
+    }
+    if (req.body.email !== undefined) {
+      await UserModel.updateOne({ _id: (await StaffModel.findById(req.params.id).lean())?.userId }, { $set: { email: String(req.body.email).trim().toLowerCase() } });
+    }
     const member = await StaffModel.findOneAndUpdate(
       { _id: req.params.id, restaurantId: req.tenant!.restaurantId },
       { $set: update },

@@ -6,6 +6,8 @@ const RecipeSchema = new Schema(
     productId: { type: Schema.Types.ObjectId, ref: 'Product', required: true },
     ingredientId: { type: Schema.Types.ObjectId, ref: 'Ingredient', required: true },
     quantityRequired: { type: Number, required: true, min: 0 },
+    prepSteps: { type: String, default: null },
+    allergens: { type: String, default: null },
   },
   { timestamps: { createdAt: true, updatedAt: false } },
 );

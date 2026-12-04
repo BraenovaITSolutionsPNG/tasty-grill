@@ -31,6 +31,12 @@ promotionsRouter.post(
       imageUrl: req.body.imageUrl ?? null,
       sortOrder: Number(req.body.sortOrder ?? 0),
       isActive: req.body.isActive ?? true,
+      startDate: req.body.startDate ?? null,
+      endDate: req.body.endDate ?? null,
+      discountType: req.body.discountType ?? 'none',
+      discountValue: Number(req.body.discountValue ?? 0),
+      usageLimit: Number(req.body.usageLimit ?? 0),
+      placement: req.body.placement ?? 'banner',
     });
     res.status(201).json(serialize(item));
   }),
@@ -41,7 +47,7 @@ promotionsRouter.put(
   requireRole('owner', 'manager'),
   asyncHandler(async (req, res) => {
     const update: Record<string, unknown> = {};
-    for (const key of ['title', 'subtitle', 'imageUrl', 'sortOrder', 'isActive'] as const) {
+    for (const key of ['title', 'subtitle', 'imageUrl', 'sortOrder', 'isActive', 'startDate', 'endDate', 'discountType', 'discountValue', 'usageLimit', 'placement'] as const) {
       if (req.body[key] !== undefined) update[key] = req.body[key];
     }
     const item = await PromotionModel.findOneAndUpdate(
@@ -51,6 +57,24 @@ promotionsRouter.put(
     ).lean();
     if (!item) throw new ApiError(404, 'Promotion not found');
     res.json(serialize(item));
+  }),
+);
+
+// POST /api/promotions/:id/redeem — count a redemption
+promotionsRouter.post(
+  '/:id/redeem',
+  asyncHandler(async (req, res) => {
+    const item = await PromotionModel.findOne({ _id: req.params.id, restaurantId: req.tenant!.restaurantId }).lean();
+    if (!item) throw new ApiError(404, 'Promotion not found');
+    if (item.usageLimit > 0 && item.usageCount >= item.usageLimit) {
+      throw new ApiError(400, 'This promotion has reached its usage limit');
+    }
+    const updated = await PromotionModel.findOneAndUpdate(
+      { _id: req.params.id, restaurantId: req.tenant!.restaurantId },
+      { $inc: { usageCount: 1 } },
+      { new: true },
+    ).lean();
+    res.json(serialize(updated));
   }),
 );
 

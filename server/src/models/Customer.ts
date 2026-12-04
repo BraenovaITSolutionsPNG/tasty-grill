@@ -6,6 +6,8 @@ const CustomerSchema = new Schema(
     name: { type: String, required: true },
     phone: { type: String, default: null },
     email: { type: String, default: null },
+    birthday: { type: String, default: null },
+    notes: { type: String, default: null },
     loyaltyPoints: { type: Number, default: 0 },
   },
   { timestamps: { createdAt: true, updatedAt: false } },

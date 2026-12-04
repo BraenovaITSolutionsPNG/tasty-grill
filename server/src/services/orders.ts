@@ -32,22 +32,26 @@ export interface CreateOrderInput {
   customerPhone?: string | null;
   customerNotes?: string | null;
   takePayment?: boolean;
+  discountType?: 'none' | 'percent' | 'amount';
+  discountValue?: number;
+  deliveryFee?: number;
+  minOrder?: number;
 }
 
 // Validates and creates an order (items, totals, payment, table occupancy).
 // When `takePayment` is false the order is created unpaid (online/self-service).
 export async function createOrder(input: CreateOrderInput) {
-    const orderType: OrderType = input.orderType ?? 'dine_in';
-    if (!['dine_in', 'takeaway'].includes(orderType)) {
+  const orderType: OrderType = input.orderType ?? 'dine_in';
+    if (!['dine_in', 'takeaway', 'delivery'].includes(orderType)) {
       throw new ApiError(400, 'Invalid order type');
     }
 
-  if (orderType === 'dine_in' && !input.tableId) {
-    throw new ApiError(400, 'A table is required for dine-in orders');
-  }
-  if (orderType === 'takeaway' && input.tableId) {
-    throw new ApiError(400, 'Takeaway orders cannot reference a table');
-  }
+    if (orderType === 'dine_in' && !input.tableId) {
+      throw new ApiError(400, 'A table is required for dine-in orders');
+    }
+    if (orderType !== 'dine_in' && input.tableId) {
+      throw new ApiError(400, 'Only dine-in orders can reference a table');
+    }
   if (!input.items || input.items.length === 0) {
     throw new ApiError(400, 'At least one order item is required');
   }
@@ -67,6 +71,8 @@ export async function createOrder(input: CreateOrderInput) {
         quantity: number;
         unitPrice: number;
         notes: string | null;
+        needsKitchen: boolean;
+        status: 'new' | 'preparing' | 'ready';
       }[] = [];
       let subtotal = 0;
 
@@ -96,7 +102,14 @@ export async function createOrder(input: CreateOrderInput) {
           quantity,
           unitPrice: Number(product.price),
           notes,
+          needsKitchen: product.needsKitchen !== false,
+          status: product.needsKitchen === false ? 'ready' : 'new',
         });
+      }
+
+      const minOrder = Number(input.minOrder ?? 0);
+      if (minOrder > 0 && subtotal < minOrder) {
+        throw new ApiError(400, `Minimum order is K${minOrder}`);
       }
 
       if (input.tableId) {
@@ -119,8 +132,22 @@ export async function createOrder(input: CreateOrderInput) {
         }
       }
 
-      const tax = Math.round(subtotal * taxRate) / 100;
-      const total = subtotal + tax;
+      const discountType = input.discountType ?? 'none';
+      const discountValue = Number(input.discountValue ?? 0);
+      let discountAmount = 0;
+      if (discountType === 'percent') {
+        if (!(discountValue >= 0 && discountValue <= 100)) {
+          throw new ApiError(400, 'Discount percent must be between 0 and 100');
+        }
+        discountAmount = Math.round(subtotal * discountValue) / 100;
+      } else if (discountType === 'amount') {
+        if (!(discountValue >= 0)) throw new ApiError(400, 'Discount amount cannot be negative');
+        discountAmount = Math.min(discountValue, subtotal);
+      }
+      const discountedSubtotal = subtotal - discountAmount;
+      const tax = Math.round(discountedSubtotal * taxRate) / 100;
+      const deliveryFee = Number(input.deliveryFee ?? 0);
+      const total = discountedSubtotal + tax + deliveryFee;
 
       const takePayment = input.takePayment !== false;
       if (takePayment) {
@@ -141,7 +168,11 @@ export async function createOrder(input: CreateOrderInput) {
             orderType,
             source: input.source ?? 'pos',
             subtotal,
+            discountType,
+            discountValue: discountType === 'none' ? 0 : discountValue,
+            discountAmount,
             tax,
+            deliveryFee,
             total,
             createdBy: input.createdBy,
             customerName: input.customerName ?? null,
@@ -173,7 +204,7 @@ export async function createOrder(input: CreateOrderInput) {
 
 // Advances an order through the kitchen pipeline and notifies waiters/cashiers.
 export async function advanceKitchen(orderId: string, restaurantId: string, actorRole: string, action: string) {
-  if (!['preparing', 'ready', 'served'].includes(action)) {
+  if (!['preparing', 'ready', 'served', 'recall'].includes(action)) {
     throw new ApiError(400, `Invalid action: ${action}`);
   }
   if (actorRole !== 'kitchen') {
@@ -186,12 +217,15 @@ export async function advanceKitchen(orderId: string, restaurantId: string, acto
   if (action === 'preparing') {
     order.status = 'preparing';
     order.items.forEach((i) => {
-      if (i.status === 'new') i.status = 'preparing';
+      if (i.needsKitchen !== false && i.status === 'new') i.status = 'preparing';
     });
+    if (!order.estimatedReadyAt) {
+      order.estimatedReadyAt = new Date(Date.now() + 15 * 60 * 1000);
+    }
   } else if (action === 'ready') {
     order.status = 'ready';
     order.items.forEach((i) => {
-      if (i.status === 'new' || i.status === 'preparing') i.status = 'ready';
+      if (i.needsKitchen !== false && (i.status === 'new' || i.status === 'preparing')) i.status = 'ready';
     });
   } else if (action === 'served') {
     order.status = 'served';
@@ -201,6 +235,21 @@ export async function advanceKitchen(orderId: string, restaurantId: string, acto
     if (order.tableId) {
       await DiningTableModel.updateOne({ _id: order.tableId, restaurantId }, { $set: { status: 'available' } });
     }
+  } else if (action === 'recall') {
+    if (order.status === 'ready') {
+      order.status = 'preparing';
+      order.items.forEach((i) => {
+        if (i.needsKitchen !== false && i.status === 'ready') i.status = 'preparing';
+      });
+    } else if (order.status === 'preparing') {
+      order.status = 'open';
+      order.items.forEach((i) => {
+        if (i.needsKitchen !== false && i.status === 'preparing') i.status = 'new';
+      });
+    } else {
+      throw new ApiError(400, 'This order cannot be recalled');
+    }
+    order.estimatedReadyAt = null;
   }
   order.updatedAt = new Date();
   await order.save();
@@ -249,5 +298,49 @@ export async function addPayment(orderId: string, restaurantId: string, method: 
   }
   order.updatedAt = new Date();
   await order.save();
+  return order;
+}
+
+// Marks a single order item ready; when every item is ready the order is ready.
+export async function bumpItem(orderId: string, restaurantId: string, itemId: string, actorRole: string) {
+  if (actorRole !== 'kitchen') throw new ApiError(403, 'Only kitchen staff can update orders');
+  const order = await OrderModel.findOne({ _id: orderId, restaurantId });
+  if (!order) throw new ApiError(404, 'Order not found or access denied');
+  const item = order.items.find((i) => String(i._id) === itemId);
+  if (!item) throw new ApiError(404, 'Order item not found');
+  item.status = 'ready';
+  if (order.items.every((i) => i.status === 'ready')) {
+    order.status = 'ready';
+  }
+  order.updatedAt = new Date();
+  await order.save();
+  emitOrderUpdate(restaurantId);
+  return order;
+}
+
+// Toggles the rush/priority flag on an order.
+export async function toggleRush(orderId: string, restaurantId: string, isRush: boolean, actorRole: string) {
+  if (actorRole !== 'kitchen') throw new ApiError(403, 'Only kitchen staff can update orders');
+  const order = await OrderModel.findOne({ _id: orderId, restaurantId });
+  if (!order) throw new ApiError(404, 'Order not found or access denied');
+  order.isRush = isRush;
+  order.updatedAt = new Date();
+  await order.save();
+  emitOrderUpdate(restaurantId);
+  return order;
+}
+
+// Records a refund against a paid order.
+export async function addRefund(orderId: string, restaurantId: string, amount: number, method: string, reason: string | null, by: string) {
+  const order = await OrderModel.findOne({ _id: orderId, restaurantId });
+  if (!order) throw new ApiError(404, 'Order not found');
+  if (order.status !== 'paid') throw new ApiError(400, 'Only paid orders can be refunded');
+  if (!(amount > 0)) throw new ApiError(400, 'Refund amount must be positive');
+  const already = (order.refunds ?? []).reduce((s, r) => s + Number(r.amount), 0);
+  if (already + amount > Number(order.total)) throw new ApiError(400, 'Refund exceeds the order total');
+  order.refunds.push({ amount, method, reason, at: new Date(), by });
+  order.updatedAt = new Date();
+  await order.save();
+  emitOrderUpdate(restaurantId);
   return order;
 }
