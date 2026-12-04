@@ -138,8 +138,11 @@ async function main() {
   // Serve the built Angular client (if present) so a single service can host
   // both the API and the SPA (used for Render.com / single-service deploys).
   const candidateDirs = [
+    path.resolve(__dirname, '../../client/dist/tasty-grill/browser'),
     path.resolve(__dirname, '../../client/dist/tasty-grill'),
+    path.resolve(process.cwd(), 'client/dist/tasty-grill/browser'),
     path.resolve(process.cwd(), 'client/dist/tasty-grill'),
+    path.resolve(process.cwd(), '../client/dist/tasty-grill/browser'),
     path.resolve(process.cwd(), '../client/dist/tasty-grill'),
   ];
   const clientDir = candidateDirs.find((d) => fs.existsSync(path.join(d, 'index.html'))) ?? candidateDirs[0];
