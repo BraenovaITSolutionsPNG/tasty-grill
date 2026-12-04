@@ -87,7 +87,7 @@ const NAV_GROUPS: { key: string; label: string; paths: string[] }[] = [
     .shell { display: flex; min-height: 100vh; }
     .sidebar {
       width: 240px;
-      background: rgba(30, 41, 59, 0.88);
+      background: #ff5722;
       backdrop-filter: blur(20px) saturate(180%);
       -webkit-backdrop-filter: blur(20px) saturate(180%);
       border-right: 1px solid rgba(148, 163, 184, 0.35);
