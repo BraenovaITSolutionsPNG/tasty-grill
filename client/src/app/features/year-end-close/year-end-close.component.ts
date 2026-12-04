@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { formatKina } from '../../core/format';
 import { DialogService } from '../../shared/dialog.service';
+import { downloadCsv } from '../../shared/csv';
 import { IconComponent } from '../../shared/icon.component';
 
 interface YearEnd {
@@ -165,11 +166,6 @@ export class YearEndCloseComponent implements OnInit {
       ['Month', 'Sales', 'Orders'],
       ...d.months.map((m) => [MONTHS[m.month - 1], m.sales, m.orders]),
     ];
-    const csv = rows.map((r) => r.join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = `year-end-${d.year}.csv`; a.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(`year-end-${d.year}.csv`, rows);
   }
 }

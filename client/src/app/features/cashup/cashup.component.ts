@@ -7,6 +7,7 @@ import { AuthService } from '../../core/auth.service';
 import { Cashup } from '../../core/models';
 import { formatKina, formatDateTime, paymentMethodLabel } from '../../core/format';
 import { DialogService } from '../../shared/dialog.service';
+import { downloadCsv } from '../../shared/csv';
 import { IconComponent } from '../../shared/icon.component';
 
 @Component({
@@ -207,12 +208,7 @@ export class CashupComponent implements OnInit, OnDestroy {
 
   exportCsv(): void {
     const head = ['Closed', 'Orders', 'Cash', 'EFTPOS', 'Bank', 'Refunds', 'Expenses', 'Net', 'Status'];
-    const body = this.filtered().map((c) => [c.closedAt, c.orderCount ?? '', c.cashTotal, c.eftposTotal, c.bankTransferTotal, c.refunds, c.expenses, c.netSales, c.voided ? 'Voided' : 'Closed'].join(','));
-    const csv = [head.join(','), ...body].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'cashups.csv'; a.click();
-    URL.revokeObjectURL(url);
+    const body = this.filtered().map((c) => [c.closedAt, c.orderCount ?? '', c.cashTotal, c.eftposTotal, c.bankTransferTotal, c.refunds, c.expenses, c.netSales, c.voided ? 'Voided' : 'Closed']);
+    downloadCsv('cashups.csv', [head, ...body]);
   }
 }

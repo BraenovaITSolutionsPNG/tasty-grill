@@ -6,6 +6,9 @@ import {
   DiningTableModel,
   StaffModel,
   NotificationModel,
+  RecipeModel,
+  IngredientModel,
+  StockMovementModel,
   type OrderType,
   type PaymentMethod,
 } from '../models/index.js';
@@ -235,6 +238,7 @@ export async function advanceKitchen(orderId: string, restaurantId: string, acto
     if (order.tableId) {
       await DiningTableModel.updateOne({ _id: order.tableId, restaurantId }, { $set: { status: 'available' } });
     }
+    await depleteForOrder(order, restaurantId);
   } else if (action === 'recall') {
     if (order.status === 'ready') {
       order.status = 'preparing';
@@ -317,6 +321,42 @@ export async function voidKitchenOrder(orderId: string, restaurantId: string, ac
   }
   emitOrderUpdate(restaurantId);
   return order;
+}
+
+// Deducts recipe ingredients from stock when an order is served (auto stock depletion).
+export async function depleteForOrder(order: any, restaurantId: string) {
+  const items = (order.items ?? []) as { productId: unknown; quantity: number }[];
+  if (!items.length) return;
+  const productIds = items.map((i) => String(i.productId));
+  const recipes = await RecipeModel.find({ restaurantId, productId: { $in: productIds } }).lean();
+  if (!recipes.length) return;
+  const totals = new Map<string, number>();
+  for (const r of recipes) {
+    const item = items.find((i) => String(i.productId) === String(r.productId));
+    const qty = (item?.quantity ?? 0) * r.quantityRequired;
+    const key = String(r.ingredientId);
+      totals.set(key, (totals.get(key) ?? 0) + qty);
+  }
+  for (const [ingId, qty] of totals) {
+    if (qty <= 0) continue;
+    const ing = await IngredientModel.findOneAndUpdate(
+      { _id: ingId, restaurantId },
+      { $inc: { currentStock: -qty } },
+      { new: true },
+    ).lean();
+    if (ing) {
+      await StockMovementModel.create({
+        restaurantId,
+        ingredientId: ing._id,
+        type: 'usage',
+        quantity: -qty,
+        balanceAfter: Number(ing.currentStock),
+        note: `Order #${order.orderNumber ?? ''}`,
+        orderId: order._id as never,
+        createdBy: null,
+      });
+    }
+  }
 }
 
 // Marks a single order item ready; when every item is ready the order is ready.

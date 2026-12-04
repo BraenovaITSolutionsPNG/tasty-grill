@@ -5,6 +5,7 @@ import { ApiService } from '../../core/api.service';
 import { Product, Category, ProductVariant, Ingredient } from '../../core/models';
 import { formatKina } from '../../core/format';
 import { DialogService } from '../../shared/dialog.service';
+import { downloadCsv } from '../../shared/csv';
 import { IconComponent } from '../../shared/icon.component';
 
 @Component({
@@ -328,12 +329,7 @@ export class ProductsComponent implements OnInit {
 
   exportCsv(): void {
     const head = ['Name', 'SKU', 'Category', 'Price', 'Cost', 'PrepTime', 'Active'];
-    const body = this.filtered().map((p) => [p.name, p.sku ?? '', this.catName(p.categoryId), p.price, p.computedCost ?? p.cost ?? 0, p.prepTime, p.isActive ? 'Yes' : 'No'].join(','));
-    const csv = [head.join(','), ...body].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'products.csv'; a.click();
-    URL.revokeObjectURL(url);
+    const body = this.filtered().map((p) => [p.name, p.sku ?? '', this.catName(p.categoryId), p.price, p.computedCost ?? p.cost ?? 0, p.prepTime, p.isActive ? 'Yes' : 'No']);
+    downloadCsv('products.csv', [head, ...body]);
   }
 }

@@ -5,6 +5,7 @@ import { ApiService } from '../../core/api.service';
 import { StaffMember, StaffRole } from '../../core/models';
 import { formatDateTime } from '../../core/format';
 import { DialogService } from '../../shared/dialog.service';
+import { downloadCsv } from '../../shared/csv';
 import { IconComponent } from '../../shared/icon.component';
 
 const ROLE_LABELS: Record<StaffRole, string> = {
@@ -177,12 +178,7 @@ export class StaffComponent implements OnInit {
 
   exportCsv(): void {
     const head = ['Name', 'Email', 'Role', 'Active', 'Last active'];
-    const body = this.filtered().map((s) => [s.fullName ?? '', s.email ?? '', s.role, s.isActive ? 'Yes' : 'No', s.lastActiveAt ?? ''].join(','));
-    const csv = [head.join(','), ...body].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'staff.csv'; a.click();
-    URL.revokeObjectURL(url);
+    const body = this.filtered().map((s) => [s.fullName ?? '', s.email ?? '', s.role, s.isActive ? 'Yes' : 'No', s.lastActiveAt ?? '']);
+    downloadCsv('staff.csv', [head, ...body]);
   }
 }

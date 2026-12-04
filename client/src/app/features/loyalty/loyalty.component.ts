@@ -5,6 +5,7 @@ import { ApiService } from '../../core/api.service';
 import { Customer, LoyaltyTransaction, Reward } from '../../core/models';
 import { formatDate } from '../../core/format';
 import { DialogService } from '../../shared/dialog.service';
+import { downloadCsv } from '../../shared/csv';
 import { IconComponent } from '../../shared/icon.component';
 
 @Component({
@@ -223,12 +224,7 @@ export class LoyaltyComponent implements OnInit {
 
   exportCsv(): void {
     const head = ['Name', 'Phone', 'Email', 'Points', 'Tier'];
-    const body = this.filtered().map((c) => [c.name, c.phone ?? '', c.email ?? '', c.loyaltyPoints, this.tier(c)].join(','));
-    const csv = [head.join(','), ...body].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'loyalty-customers.csv'; a.click();
-    URL.revokeObjectURL(url);
+    const body = this.filtered().map((c) => [c.name, c.phone ?? '', c.email ?? '', c.loyaltyPoints, this.tier(c)]);
+    downloadCsv('loyalty-customers.csv', [head, ...body]);
   }
 }

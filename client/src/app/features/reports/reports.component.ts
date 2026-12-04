@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { formatKina, paymentMethodLabel, todayKey } from '../../core/format';
 import { IconComponent } from '../../shared/icon.component';
+import { downloadCsv } from '../../shared/csv';
 
 interface Report {
   range: { from: string; to: string };
@@ -241,11 +242,6 @@ export class ReportsComponent implements OnInit {
       ['Category', 'Total'],
       ...r.salesByCategory.map((c) => [c.category, c.total]),
     ];
-    const csv = rows.map((row) => row.join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = `report-${this.from}-to-${this.to}.csv`; a.click();
-    URL.revokeObjectURL(url);
+    downloadCsv(`report-${this.from}-to-${this.to}.csv`, rows);
   }
 }

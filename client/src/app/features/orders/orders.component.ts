@@ -8,6 +8,7 @@ import { Order, DiningTable, PaymentMethod } from '../../core/models';
 import { formatKina, formatDateTime, paymentMethodLabel, PAYMENT_METHODS } from '../../core/format';
 import { IconComponent } from '../../shared/icon.component';
 import { DialogService } from '../../shared/dialog.service';
+import { downloadCsv } from '../../shared/csv';
 
 const STATUSES = ['open', 'sent_to_kitchen', 'preparing', 'ready', 'served', 'paid', 'cancelled'] as const;
 
@@ -261,16 +262,8 @@ export class OrdersComponent implements OnInit, OnDestroy {
   print(): void { window.print(); }
 
   exportCsv(): void {
-    const rows = this.filtered();
     const head = ['Order', 'Date', 'Customer', 'Type', 'Table', 'Items', 'Total', 'Status'];
-    const body = rows.map((o) => [o.orderNumber, o.createdAt, o.customerName ?? '', o.orderType, this.tableLabel(o.tableId), o.items.length, o.total, o.status].join(','));
-    const csv = [head.join(','), ...body].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `orders-${this.date || 'all'}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const body = this.filtered().map((o) => [o.orderNumber, o.createdAt, o.customerName ?? '', o.orderType, this.tableLabel(o.tableId), o.items.length, o.total, o.status]);
+    downloadCsv(`orders-${this.date || 'all'}.csv`, [head, ...body]);
   }
 }

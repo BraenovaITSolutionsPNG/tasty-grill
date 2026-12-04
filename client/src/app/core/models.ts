@@ -111,9 +111,24 @@ export interface Ingredient {
   id: string;
   restaurantId: string;
   name: string;
+  sku?: string | null;
+  supplier?: string | null;
   unit: string;
+  unitCost?: number;
+  value?: number;
   currentStock: number;
   reorderLevel: number;
+  createdAt: string;
+}
+
+export interface StockMovement {
+  id: string;
+  restaurantId: string;
+  ingredientId: string;
+  type: 'initial' | 'restock' | 'adjust' | 'usage' | 'wastage';
+  quantity: number;
+  balanceAfter: number;
+  note?: string | null;
   createdAt: string;
 }
 

@@ -14,6 +14,7 @@ export { ShiftScheduleModel, type ShiftSchedule } from './ShiftSchedule.js';
 export { ShiftModel, type Shift } from './Shift.js';
 export { CashupModel, type Cashup } from './Cashup.js';
 export { IngredientModel, type Ingredient } from './Ingredient.js';
+export { StockMovementModel, type StockMovement } from './StockMovement.js';
 export { RecipeModel, type Recipe } from './Recipe.js';
 export { InventoryTransactionModel, type InventoryTransaction } from './InventoryTransaction.js';
 export { NotificationModel, type Notification } from './Notification.js';

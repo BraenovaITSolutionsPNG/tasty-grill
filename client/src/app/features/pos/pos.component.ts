@@ -198,7 +198,7 @@ const HELD_KEY = 'tasty-held-orders';
 
     <div class="receipt-overlay" *ngIf="receipt() as r" (click)="closeReceipt()">
       <div class="receipt kai-card" (click)="$event.stopPropagation()">
-        <img class="receipt-logo" [src]="restaurantLogo()" alt="Logo" />
+        <img class="receipt-logo" *ngIf="restaurantLogo()" [src]="restaurantLogo()" alt="Logo" />
         <div class="receipt-brand">{{ restaurantName() }}</div>
         <div class="receipt-meta">Order #{{ r.orderNumber }} · {{ r.orderType === 'dine_in' ? 'Dine-in' : r.orderType === 'delivery' ? 'Delivery' : 'Takeaway' }}</div>
         <div class="receipt-meta">{{ dateTime(r.createdAt) }}</div>
@@ -341,7 +341,7 @@ export class PosComponent implements OnInit, OnDestroy {
   reference = signal('');
   taxRate = signal(0);
   restaurantName = signal('Tasty Grill');
-  restaurantLogo = signal('/assets/logo.png');
+  restaurantLogo = signal('');
   loading = signal(false);
   error = signal<string | null>(null);
   receipt = signal<Order | null>(null);
@@ -404,7 +404,7 @@ export class PosComponent implements OnInit, OnDestroy {
     this.api.get<Product[]>('/api/products').subscribe((p) => this.products.set(p));
     this.api.get<DiningTable[]>('/api/tables').subscribe((t) => this.tables.set(t));
     this.api.get<{ restaurant: { name: string; taxRate: number; logoUrl?: string | null } }>('/api/restaurants/current').subscribe({
-      next: (r) => { this.restaurantName.set(r.restaurant.name); this.restaurantLogo.set(r.restaurant.logoUrl || '/assets/logo.png'); this.taxRate.set(r.restaurant.taxRate ?? 0); },
+      next: (r) => { this.restaurantName.set(r.restaurant.name); this.restaurantLogo.set(r.restaurant.logoUrl || ''); this.taxRate.set(r.restaurant.taxRate ?? 0); },
     });
     setTimeout(() => this.searchEl()?.nativeElement.focus(), 300);
   }

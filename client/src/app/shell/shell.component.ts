@@ -29,7 +29,7 @@ const NAV_GROUPS: { key: string; label: string; paths: string[] }[] = [
       <div class="toast" *ngIf="greet() as g"><span class="toast-ico"><kai-icon name="check"></kai-icon></span> Welcome back {{ g }}!</div>
       <aside class="sidebar" [class.collapsed]="collapsed()">
         <div class="brand">
-          <img class="brand-logo" src="/assets/logo.png" alt="Tasty Grill" />
+          <img class="brand-logo" *ngIf="restaurantLogo()" [src]="restaurantLogo()" alt="Logo" />
         </div>
         <nav>
           <ng-container *ngIf="!collapsed(); else flatNav">
@@ -140,6 +140,7 @@ export class ShellComponent implements OnInit {
   greet = signal<string | null>(null);
   role = signal<StaffRole>((localStorage.getItem('tasty-role') as StaffRole) || 'cashier');
   restaurantName = signal('');
+  restaurantLogo = signal('');
   contextLoaded = signal(false);
   isAdmin = computed(() => !!this.auth.user()?.isPlatformAdmin);
 
@@ -176,11 +177,12 @@ export class ShellComponent implements OnInit {
   }
 
   private loadContext(): void {
-    this.api.get<{ restaurant: { name: string; id: string; faviconUrl?: string | null } }>(
+    this.api.get<{ restaurant: { name: string; id: string; faviconUrl?: string | null; logoUrl?: string | null } }>(
       '/api/restaurants/current',
     ).subscribe({
       next: (res) => {
         this.restaurantName.set(res.restaurant.name);
+        this.restaurantLogo.set(res.restaurant.logoUrl || '');
         this.auth.setActiveRestaurant(res.restaurant.id);
         this.applyFavicon(res.restaurant.faviconUrl);
         this.api.get<{ restaurants: { role: StaffRole; restaurant: { id: string } }[] }>('/api/auth/me').subscribe({

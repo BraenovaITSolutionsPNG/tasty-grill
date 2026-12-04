@@ -5,6 +5,7 @@ import { ApiService } from '../../core/api.service';
 import { Reservation, DiningTable } from '../../core/models';
 import { formatKina, todayKey } from '../../core/format';
 import { DialogService } from '../../shared/dialog.service';
+import { downloadCsv } from '../../shared/csv';
 import { IconComponent } from '../../shared/icon.component';
 
 const STATUSES = ['pending', 'confirmed', 'seated', 'waitlisted', 'cancelled'];
@@ -201,12 +202,7 @@ export class ReservationsComponent implements OnInit {
 
   exportCsv(): void {
     const head = ['Date', 'Time', 'Customer', 'Party', 'Table', 'Status', 'Deposit'];
-    const body = this.filtered().map((r) => [r.reservationDate, r.reservationTime, r.customerName, r.partySize, this.tableLabel(r.tableId), r.status, r.deposit ?? 0].join(','));
-    const csv = [head.join(','), ...body].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'reservations.csv'; a.click();
-    URL.revokeObjectURL(url);
+    const body = this.filtered().map((r) => [r.reservationDate, r.reservationTime, r.customerName, r.partySize, this.tableLabel(r.tableId), r.status, r.deposit ?? 0]);
+    downloadCsv('reservations.csv', [head, ...body]);
   }
 }

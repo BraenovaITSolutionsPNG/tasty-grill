@@ -6,6 +6,7 @@ import { ApiService } from '../../core/api.service';
 import { AuthService } from '../../core/auth.service';
 import { formatDateTime } from '../../core/format';
 import { DialogService } from '../../shared/dialog.service';
+import { downloadCsv } from '../../shared/csv';
 import { IconComponent } from '../../shared/icon.component';
 
 interface Message {
@@ -193,12 +194,7 @@ export class MessagesComponent implements OnInit, OnDestroy {
 
   exportCsv(): void {
     const head = ['Name', 'Email', 'Subject', 'Status', 'Starred', 'Created'];
-    const body = this.filtered().map((m) => [m.name, m.email, m.subject.replace(/,/g, ' '), m.status, m.starred ? 'Yes' : 'No', m.createdAt].join(','));
-    const csv = [head.join(','), ...body].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'messages.csv'; a.click();
-    URL.revokeObjectURL(url);
+    const body = this.filtered().map((m) => [m.name, m.email, m.subject, m.status, m.starred ? 'Yes' : 'No', m.createdAt]);
+    downloadCsv('messages.csv', [head, ...body]);
   }
 }

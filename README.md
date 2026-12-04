@@ -1,20 +1,23 @@
-# Tasty Grill POS
+# Tasty Grill — Restaurant POS & Management
 
-**Restaurant point of sale & management** — a computer-deployed system for a single restaurant business.
+**A complete, computer-deployed point-of-sale and management system for cafés, bars, and restaurants.** Single-tenant, single-owner, and tailored for **Tasty Grill** (all money in **PGK / Kina, `K` prefix**).
 
-Tasty Grill is a computer-deployed restaurant point-of-sale and management system. It covers
-authentication, restaurant auto-provisioning, Products & Categories, the POS/sales
-screen with cart & payments (Cash / EFTPOS / Bank Transfer / BSP / Kina Bank / ANZ /
-Westpac / Other), receipt printing, orders, a sales dashboard, tables, kitchen
-display, inventory & recipes, shifts, cashup, staff roles, reports, loyalty,
-reservations, promotions, a digital menu, online ordering, accounting, year-end
-close, and a platform admin console. All money is formatted in **PGK (Kina, `K` prefix)**.
+Tasty Grill covers the full operation: POS & payments, orders, kitchen display, tables, products & categories, inventory with recipe auto-depletion, recipes, bills, cashup, reports, accounting & expenses, loyalty, reservations, promotions, digital menu, online ordering, staff & shifts, messages, year-end close, settings, an owner overview, and a platform-admin console.
+
+## Highlights
+
+- **POS** — category tabs, dine-in/takeaway/delivery, table select, product grid, full-page checkout, discounts, split payments, cash/change, hold & resume, printable thermal receipts.
+- **Kitchen Display** — dark KDS, wait timers, rush/recall/void, drag-and-drop, item-level bump, sound + desktop notifications, and **kitchen items only** (drinks/ready items skip the KDS via `needsKitchen`).
+- **Inventory** — stock movements log, valuation, suppliers, low-stock alerts, and **automatic depletion from recipes when an order is served**.
+- **Public menu & online ordering** — dark animated hero slider, category filters, cart, order-type + table selection, confetti confirmation.
+- **Reports & exports** — styled CSV exports (UTF-8 BOM, proper escaping) across every module.
+- **Platform admin** — manage businesses, plans, users, and messages.
 
 ## Tech stack (MEAN)
 
-- **MongoDB** + **Mongoose** (database)
-- **Express** + **Node.js** (REST API, TypeScript)
-- **Angular** (frontend SPA, TypeScript)
+- **MongoDB** + **Mongoose**
+- **Express** + **Node.js** (TypeScript REST API)
+- **Angular 19** (standalone components, signals)
 - Auth: **JWT + bcrypt** (Bearer token + `x-restaurant-id` tenant header)
 
 ## Layout
@@ -28,17 +31,18 @@ client/    Angular application (TypeScript)
 
 ```bash
 npm install
-cp .env.example .env        # then edit MONGODB_URI / JWT_SECRET
-npm run seed                # optional demo tenant + starter menu
+cp .env.example .env        # set MONGODB_URI (replica set) and JWT_SECRET
+npm run seed                # optional demo owner + starter menu
 npm run dev                 # server :4000, Angular :4200
 ```
 
-### Demo accounts (after `npm run seed`)
+> **Production:** use a MongoDB **replica set** (transactions are required) and set a strong `JWT_SECRET` and `CORS_ORIGIN`.
+
+### Demo account (after `npm run seed`)
 
 | Role | Email | Password |
 |---|---|---|
-| Platform admin | admin@kai.pos | Admin12345 |
-| Restaurant owner | demo@kai.pos | Demo12345 |
+| Owner (also platform admin) | demo@kai.pos | Demo12345 |
 
 ## Scripts
 
@@ -54,17 +58,11 @@ npm run lint         # lint both workspaces
 
 ## Architecture notes
 
-- **Multi-tenant:** every restaurant-scoped document carries `restaurantId`. The API
-  resolves the signed-in user's active staff membership (via `x-restaurant-id` or the
-  first membership) and scopes every query to it.
-- **Auth:** `POST /api/auth/signup` provisions a business (inactive), restaurant, owner
-  staff and a starter menu; `POST /api/auth/login` returns a JWT. The Angular
-  `authInterceptor` attaches the token and active restaurant header.
-- **Roles & plans:** `owner | manager | cashier | kitchen | waiter`, gated by plan
-  (`starter | business | professional`) on both server and client.
-- **Orders:** created through `POST /api/orders` (POS, payment taken) or
-  `POST /api/public/orders` (self-service/online, unpaid). Per-restaurant daily order
-  numbers come from an atomic counter.
+- **Single owner:** one account is both the restaurant owner and platform admin.
+- **Multi-tenant core:** every restaurant-scoped document carries `restaurantId`; the API scopes queries to the signed-in user's active membership.
+- **Roles & plans:** `owner | manager | cashier | kitchen | waiter`, gated by plan (`starter | business | professional`).
+- **Orders:** `POST /api/orders` (POS, payment taken) or `POST /api/public/orders` (online, unpaid). Per-restaurant daily order numbers use an atomic counter.
+- **Kitchen routing:** products have `needsKitchen`; only those items appear on the KDS and deplete stock when served.
 - **Currency:** PGK (`K` prefix) everywhere.
 
 ## API surface (selected)
@@ -73,6 +71,11 @@ npm run lint         # lint both workspaces
 `/api/kitchen`, `/api/dashboard`, `/api/restaurants`, `/api/inventory`, `/api/recipes`,
 `/api/shifts`, `/api/cashup`, `/api/staff`, `/api/reports`, `/api/loyalty`,
 `/api/reservations`, `/api/promotions`, `/api/accounting`, `/api/digital-menu`,
-`/api/online-order-settings`, `/api/year-end-close`, `/api/subscriptions`,
-`/api/notifications`, `/api/messages`, `/api/site-content`, `/api/upload`,
-`/api/admin`, `/api/public`.
+`/api/online-order-settings`, `/api/year-end-close`, `/api/notifications`,
+`/api/messages`, `/api/owner`, `/api/admin`, `/api/public`.
+
+## More
+
+- [About](ABOUT.md)
+- [Changelog / Releases](CHANGELOG.md)
+- [Agent guide](AGENTS.md)

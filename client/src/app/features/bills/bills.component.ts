@@ -8,6 +8,7 @@ import { Order, PaymentMethod } from '../../core/models';
 import { formatKina, formatDateTime, paymentMethodLabel, PAYMENT_METHODS } from '../../core/format';
 import { IconComponent } from '../../shared/icon.component';
 import { DialogService } from '../../shared/dialog.service';
+import { downloadCsv } from '../../shared/csv';
 
 type StatusFilter = 'all' | 'paid' | 'unpaid';
 
@@ -242,12 +243,7 @@ export class BillsComponent implements OnInit, OnDestroy {
 
   exportCsv(): void {
     const head = ['Order', 'Date', 'Customer', 'Type', 'Total', 'Payment', 'Status'];
-    const body = this.filtered().map((o) => [o.orderNumber, o.createdAt, o.customerName ?? '', o.orderType, o.total, o.payments.length ? o.payments[0].method : 'Unpaid', o.status].join(','));
-    const csv = [head.join(','), ...body].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = `bills-${this.from || 'all'}.csv`; a.click();
-    URL.revokeObjectURL(url);
+    const body = this.filtered().map((o) => [o.orderNumber, o.createdAt, o.customerName ?? '', o.orderType, o.total, o.payments.length ? o.payments[0].method : 'Unpaid', o.status]);
+    downloadCsv(`bills-${this.from || 'all'}.csv`, [head, ...body]);
   }
 }

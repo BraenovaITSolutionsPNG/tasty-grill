@@ -4,6 +4,8 @@ const IngredientSchema = new Schema(
   {
     restaurantId: { type: Schema.Types.ObjectId, ref: 'Restaurant', required: true },
     name: { type: String, required: true },
+    sku: { type: String, default: null },
+    supplier: { type: String, default: null },
     unit: { type: String, required: true },
     unitCost: { type: Number, default: 0 },
     currentStock: { type: Number, default: 0 },

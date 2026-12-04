@@ -6,6 +6,7 @@ import { Expense, ExpenseCategory } from '../../core/models';
 import { formatKina, formatDate } from '../../core/format';
 import { DialogService } from '../../shared/dialog.service';
 import { IconComponent } from '../../shared/icon.component';
+import { downloadCsv } from '../../shared/csv';
 
 const DEFAULT_CATEGORIES = ['Rent', 'Utilities', 'Salaries', 'Supplies', 'Transport', 'Maintenance', 'Other'];
 
@@ -262,12 +263,7 @@ export class AccountingComponent implements OnInit {
 
   exportCsv(): void {
     const head = ['Date', 'Category', 'Note', 'Amount', 'Recurring'];
-    const body = this.filtered().map((e) => [e.createdAt, e.category, (e.note ?? '').replace(/,/g, ' '), e.amount, e.isRecurring ? e.frequency ?? 'yes' : 'no'].join(','));
-    const csv = [head.join(','), ...body].join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url; a.download = 'expenses.csv'; a.click();
-    URL.revokeObjectURL(url);
+    const body = this.filtered().map((e) => [e.createdAt, e.category, e.note ?? '', e.amount, e.isRecurring ? e.frequency ?? 'yes' : 'no']);
+    downloadCsv('expenses.csv', [head, ...body]);
   }
 }
