@@ -1,76 +1,94 @@
 {
-  "hash": "30d37fb9",
-  "configHash": "1d45b858",
+  "hash": "59070fa8",
+  "configHash": "9e6cef9f",
   "lockfileHash": "c46043e7",
-  "browserHash": "7b37c9ce",
+  "browserHash": "3eb22006",
   "optimized": {
     "@angular/common": {
       "src": "../../../../../../../node_modules/@angular/common/fesm2022/common.mjs",
       "file": "@angular_common.js",
-      "fileHash": "6a7e14e6",
+      "fileHash": "d459ae95",
       "needsInterop": false
     },
     "@angular/common/http": {
       "src": "../../../../../../../node_modules/@angular/common/fesm2022/http.mjs",
       "file": "@angular_common_http.js",
-      "fileHash": "eab0775f",
+      "fileHash": "c5a18e2f",
       "needsInterop": false
     },
     "@angular/core": {
       "src": "../../../../../../../node_modules/@angular/core/fesm2022/core.mjs",
       "file": "@angular_core.js",
-      "fileHash": "1d24f953",
+      "fileHash": "8b63d09a",
       "needsInterop": false
     },
     "@angular/forms": {
       "src": "../../../../../../../node_modules/@angular/forms/fesm2022/forms.mjs",
       "file": "@angular_forms.js",
-      "fileHash": "26012645",
+      "fileHash": "f0f472e4",
       "needsInterop": false
     },
     "@angular/platform-browser": {
       "src": "../../../../../../../node_modules/@angular/platform-browser/fesm2022/platform-browser.mjs",
       "file": "@angular_platform-browser.js",
-      "fileHash": "dedc20b7",
+      "fileHash": "9cfeecec",
       "needsInterop": false
     },
     "@angular/router": {
       "src": "../../../../../../../node_modules/@angular/router/fesm2022/router.mjs",
       "file": "@angular_router.js",
-      "fileHash": "50b7b0be",
+      "fileHash": "8fd93399",
       "needsInterop": false
     },
     "rxjs/operators": {
       "src": "../../../../../../../node_modules/rxjs/dist/esm5/operators/index.js",
       "file": "rxjs_operators.js",
-      "fileHash": "73fb8177",
+      "fileHash": "dd6518d8",
       "needsInterop": false
     },
     "socket.io-client": {
       "src": "../../../../../../../node_modules/socket.io-client/build/esm/index.js",
       "file": "socket__io-client.js",
-      "fileHash": "ef81163c",
+      "fileHash": "1dfb467e",
+      "needsInterop": false
+    },
+    "@angular/core/rxjs-interop": {
+      "src": "../../../../../../../node_modules/@angular/core/fesm2022/rxjs-interop.mjs",
+      "file": "@angular_core_rxjs-interop.js",
+      "fileHash": "3a127680",
+      "needsInterop": false
+    },
+    "rxjs": {
+      "src": "../../../../../../../node_modules/rxjs/dist/esm5/index.js",
+      "file": "rxjs.js",
+      "fileHash": "e8dca992",
       "needsInterop": false
     }
   },
   "chunks": {
-    "chunk-FN277VOJ": {
-      "file": "chunk-FN277VOJ.js"
+    "chunk-FF2TSMEQ": {
+      "file": "chunk-FF2TSMEQ.js"
     },
-    "chunk-NWI22F6N": {
-      "file": "chunk-NWI22F6N.js"
+    "chunk-B7YCEI2Y": {
+      "file": "chunk-B7YCEI2Y.js"
     },
-    "chunk-65JGE4TD": {
-      "file": "chunk-65JGE4TD.js"
+    "chunk-UKGR6BJY": {
+      "file": "chunk-UKGR6BJY.js"
     },
-    "chunk-DVMQLWTL": {
-      "file": "chunk-DVMQLWTL.js"
+    "chunk-HGCSNTM3": {
+      "file": "chunk-HGCSNTM3.js"
     },
-    "chunk-MYR7KFKP": {
-      "file": "chunk-MYR7KFKP.js"
+    "chunk-PRTI4L63": {
+      "file": "chunk-PRTI4L63.js"
     },
-    "chunk-MXEX52NG": {
-      "file": "chunk-MXEX52NG.js"
+    "chunk-IR5H4NFG": {
+      "file": "chunk-IR5H4NFG.js"
+    },
+    "chunk-2NKY7DUT": {
+      "file": "chunk-2NKY7DUT.js"
+    },
+    "chunk-YKWB6QAJ": {
+      "file": "chunk-YKWB6QAJ.js"
     },
     "chunk-4MWRP73S": {
       "file": "chunk-4MWRP73S.js"
