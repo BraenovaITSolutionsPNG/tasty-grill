@@ -137,9 +137,14 @@ async function main() {
 
   // Serve the built Angular client (if present) so a single service can host
   // both the API and the SPA (used for Render.com / single-service deploys).
-  const clientDir = path.resolve(__dirname, '../../client/dist/tasty-grill');
-  console.log(`[server] clientDir=${clientDir} exists=${fs.existsSync(clientDir)}`);
-  if (fs.existsSync(clientDir)) {
+  const candidateDirs = [
+    path.resolve(__dirname, '../../client/dist/tasty-grill'),
+    path.resolve(process.cwd(), 'client/dist/tasty-grill'),
+    path.resolve(process.cwd(), '../client/dist/tasty-grill'),
+  ];
+  const clientDir = candidateDirs.find((d) => fs.existsSync(path.join(d, 'index.html'))) ?? candidateDirs[0];
+  console.log(`[server] clientDir candidates=${candidateDirs.join(' | ')} chosen=${clientDir} exists=${fs.existsSync(clientDir)}`);
+  if (fs.existsSync(path.join(clientDir, 'index.html'))) {
     app.use(express.static(clientDir));
     app.use((req, res, next) => {
       if (req.method !== 'GET') return next();
@@ -148,6 +153,8 @@ async function main() {
       if (fs.existsSync(indexFile)) return res.sendFile(indexFile);
       next();
     });
+  } else {
+    console.log('[server] client build not found; SPA will not be served');
   }
 
   app.use(notFound);
