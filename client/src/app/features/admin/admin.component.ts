@@ -4,6 +4,7 @@ import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { DialogService } from '../../shared/dialog.service';
 import { downloadCsv } from '../../shared/csv';
+import { IconComponent } from '../../shared/icon.component';
 
 interface AdminRestaurant { id: string; name: string }
 interface AdminBusiness {
@@ -25,14 +26,14 @@ interface Overview {
   signupsByDay: { date: string; count: number }[];
 }
 
-type Tab = 'overview' | 'businesses' | 'users' | 'messages';
+type Tab = 'overview' | 'businesses' | 'users' | 'messages' | 'owners';
 
 const PLANS = ['starter', 'business', 'professional'];
 
 @Component({
   selector: 'kai-admin',
   standalone: true,
-  imports: [NgIf, NgFor, FormsModule, TitleCasePipe, DatePipe],
+  imports: [NgIf, NgFor, FormsModule, TitleCasePipe, DatePipe, IconComponent],
   template: `
     <div class="row spread" style="margin-bottom:16px">
       <h1 style="margin:0">Admin Console</h1>
@@ -47,6 +48,9 @@ const PLANS = ['starter', 'business', 'professional'];
       <button class="tab" [class.active]="tab() === 'users'" (click)="setTab('users')">Users</button>
       <button class="tab" [class.active]="tab() === 'messages'" (click)="setTab('messages')">
         Messages <span class="count" *ngIf="newMessages() > 0">{{ newMessages() }}</span>
+      </button>
+      <button class="tab" [class.active]="tab() === 'owners'" (click)="setTab('owners')">
+        <kai-icon name="owner"></kai-icon> Owners
       </button>
     </div>
 
@@ -159,6 +163,28 @@ const PLANS = ['starter', 'business', 'professional'];
       </div>
       <p class="muted" *ngIf="messages().length === 0">No messages.</p>
     </div>
+
+    <div class="kai-card" style="padding:8px 16px" *ngIf="tab() === 'owners'">
+      <div class="row" style="margin-bottom:8px">
+        <input class="input search" placeholder="Search owner…" [(ngModel)]="bizSearch" />
+      </div>
+      <table class="table">
+        <thead><tr><th>Owner</th><th>Email</th><th>Businesses</th><th>Plan</th></tr></thead>
+        <tbody>
+          <tr *ngFor="let o of owners()">
+            <td><kai-icon name="owner"></kai-icon> {{ o.name || '—' }}</td>
+            <td>{{ o.email || '—' }}</td>
+            <td>
+              <span class="badge" *ngFor="let b of o.businesses">{{ b.name }}</span>
+            </td>
+            <td>
+              <span class="badge" *ngFor="let b of o.businesses">{{ b.plan | titlecase }}</span>
+            </td>
+          </tr>
+          <tr *ngIf="owners().length === 0"><td colspan="4" class="muted">No owners yet.</td></tr>
+        </tbody>
+      </table>
+    </div>
   `,
   styles: [`
     h1 { font-size: 24px; }
@@ -212,6 +238,16 @@ export class AdminComponent implements OnInit {
   filteredUsers = computed(() => {
     const q = this.userSearch().trim().toLowerCase();
     return this.users().filter((u) => !q || (u.fullName ?? '').toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
+  });
+
+  owners = computed(() => {
+    const map = new Map<string, { id: string; name: string | null; email: string | null; businesses: AdminBusiness[] }>();
+    for (const b of this.businesses()) {
+      const key = b.ownerId;
+      if (!map.has(key)) map.set(key, { id: key, name: b.ownerName, email: b.ownerEmail, businesses: [] });
+      map.get(key)!.businesses.push(b);
+    }
+    return Array.from(map.values());
   });
 
   toggleExpand(id: string): void {
