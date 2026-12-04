@@ -47,17 +47,11 @@ const NAV_GROUPS: { key: string; label: string; paths: string[] }[] = [
                 </a>
               </ng-container>
             </ng-container>
-            <a *ngIf="isAdmin()" routerLink="/admin" routerLinkActive="active" class="nav-link" title="Admin">
-              <span class="nav-ico"><kai-icon name="settings"></kai-icon></span><span class="nav-label" *ngIf="!collapsed()">Admin</span>
-            </a>
           </ng-container>
           <ng-template #flatNav>
             <a *ngFor="let item of visibleNav()" [routerLink]="item.path" routerLinkActive="active"
                [routerLinkActiveOptions]="{ exact: true }" class="nav-link" [title]="item.label">
               <span class="nav-ico"><kai-icon [name]="icon(item.path)"></kai-icon></span>
-            </a>
-            <a *ngIf="isAdmin()" routerLink="/admin" routerLinkActive="active" class="nav-link" title="Admin">
-              <span class="nav-ico"><kai-icon name="settings"></kai-icon></span>
             </a>
           </ng-template>
         </nav>

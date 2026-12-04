@@ -3,6 +3,7 @@ import { NgIf } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { ApiService } from '../../core/api.service';
+import { AuthService } from '../../core/auth.service';
 import { Business, Restaurant } from '../../core/models';
 import { formatKina } from '../../core/format';
 import { IconComponent } from '../../shared/icon.component';
@@ -28,6 +29,7 @@ interface Dash {
     <div class="row spread" style="margin-bottom:16px">
       <h1 style="margin:0">Owner Overview</h1>
       <div class="row">
+        <a class="btn" routerLink="/admin" *ngIf="isAdmin()"><kai-icon name="settings"></kai-icon> Admin Console</a>
         <a class="btn" routerLink="/settings"><kai-icon name="settings"></kai-icon> Settings</a>
         <a class="btn" routerLink="/staff"><kai-icon name="staff"></kai-icon> Staff</a>
         <a class="btn" routerLink="/reports"><kai-icon name="reports"></kai-icon> Reports</a>
@@ -92,6 +94,8 @@ interface Dash {
 })
 export class OwnerComponent implements OnInit {
   private api = inject(ApiService);
+  readonly auth = inject(AuthService);
+  isAdmin = () => !!this.auth.user()?.isPlatformAdmin;
   overview = signal<Overview | null>(null);
   dash = signal<Dash | null>(null);
   error = signal<string | null>(null);
