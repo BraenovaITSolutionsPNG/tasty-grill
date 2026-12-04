@@ -47,6 +47,7 @@ export const routes: Routes = [
       { path: 'year-end-close', loadComponent: () => import('./features/year-end-close/year-end-close.component').then((m) => m.YearEndCloseComponent) },
       { path: 'settings', loadComponent: () => import('./features/settings/settings.component').then((m) => m.SettingsComponent) },
       { path: 'messages', loadComponent: () => import('./features/messages/messages.component').then((m) => m.MessagesComponent) },
+      { path: 'broadcast', loadComponent: () => import('./features/broadcast/broadcast.component').then((m) => m.BroadcastComponent) },
       { path: 'bills', loadComponent: () => import('./features/bills/bills.component').then((m) => m.BillsComponent) },
       { path: 'owner', loadComponent: () => import('./features/owner/owner.component').then((m) => m.OwnerComponent) },
       { path: 'admin', loadComponent: () => import('./features/admin/admin.component').then((m) => m.AdminComponent) },

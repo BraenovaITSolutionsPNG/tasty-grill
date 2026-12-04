@@ -24,6 +24,7 @@ export { OrderCounterModel, type OrderCounter } from './OrderCounter.js';
 export { SubscriptionPaymentModel, type SubscriptionPayment } from './SubscriptionPayment.js';
 export { LoyaltyTransactionModel, type LoyaltyTransaction } from './LoyaltyTransaction.js';
 export { RewardModel, type Reward } from './Reward.js';
+export { BroadcastModel, type Broadcast } from './Broadcast.js';
 export { ReservationModel, type Reservation } from './Reservation.js';
 export { PromotionModel, type Promotion } from './Promotion.js';
 export { PageViewModel, type PageView } from './PageView.js';

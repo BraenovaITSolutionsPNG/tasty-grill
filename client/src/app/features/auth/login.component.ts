@@ -51,6 +51,7 @@ import { IconComponent } from '../../shared/icon.component';
             </form>
 
             <p class="hint">Demo: demo&#64;kai.pos · Demo12345</p>
+            <p class="developed">Developed by <strong>BraeNova IT Solutions</strong></p>
           </div>
         </section>
       </div>
@@ -127,6 +128,8 @@ import { IconComponent } from '../../shared/icon.component';
 
     .error { color: var(--danger); font-size: 13px; min-height: 18px; margin: 6px 0 0; }
     .hint { margin: 20px 0 0; text-align: center; font-size: 12px; color: var(--muted); }
+    .developed { margin: 8px 0 0; text-align: center; font-size: 11px; color: var(--muted); }
+    .developed strong { color: var(--text); font-weight: 600; }
 
     @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(.98); } to { opacity: 1; transform: none; } }
     @keyframes spin { to { transform: rotate(360deg); } }

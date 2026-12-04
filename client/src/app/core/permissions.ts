@@ -4,7 +4,7 @@ export const ALL_ROUTES = [
   '/dashboard', '/pos', '/orders', '/products', '/categories', '/tables', '/kitchen',
   '/inventory', '/recipes', '/reports', '/accounting', '/owner', '/loyalty', '/cashup',
   '/staff', '/shifts', '/digital-menu', '/promotions', '/bills', '/settings', '/messages',
-  '/year-end-close', '/reservations', '/online-order-settings',
+  '/year-end-close', '/reservations', '/online-order-settings', '/broadcast',
 ];
 
 export const ROLE_ROUTES: Record<StaffRole, string[]> = {
@@ -13,11 +13,11 @@ export const ROLE_ROUTES: Record<StaffRole, string[]> = {
     '/dashboard', '/pos', '/orders', '/products', '/categories', '/tables', '/kitchen',
     '/inventory', '/recipes', '/reports', '/accounting', '/loyalty', '/cashup', '/shifts',
     '/digital-menu', '/promotions', '/bills', '/settings', '/messages',
-    '/year-end-close', '/reservations', '/online-order-settings',
+    '/year-end-close', '/reservations', '/online-order-settings', '/broadcast',
   ],
-  cashier: ['/dashboard', '/pos', '/orders', '/bills'],
-  kitchen: ['/dashboard', '/orders', '/kitchen'],
-  waiter: ['/dashboard', '/pos', '/orders'],
+  cashier: ['/dashboard', '/pos', '/orders', '/bills', '/broadcast'],
+  kitchen: ['/dashboard', '/orders', '/kitchen', '/broadcast'],
+  waiter: ['/dashboard', '/pos', '/orders', '/broadcast'],
 };
 
 export function canAccess(role: StaffRole, path: string): boolean {
@@ -46,6 +46,7 @@ export const NAV_ITEMS: { path: string; label: string }[] = [
   { path: '/staff', label: 'Staff' },
   { path: '/shifts', label: 'Shifts' },
   { path: '/messages', label: 'Messages' },
+  { path: '/broadcast', label: 'Broadcast' },
   { path: '/year-end-close', label: 'Year-End Close' },
   { path: '/settings', label: 'Settings' },
   { path: '/owner', label: 'Owner' },

@@ -38,6 +38,7 @@ import { uploadsRouter } from './routes/uploads.js';
 import { notificationsRouter, messagesRouter } from './routes/notifications.js';
 import { adminRouter } from './routes/admin.js';
 import { ownerRouter } from './routes/owner.js';
+import { broadcastRouter } from './routes/broadcast.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
@@ -113,6 +114,7 @@ async function main() {
   app.use('/api/messages', messagesRouter);
   app.use('/api/admin', adminRouter);
   app.use('/api/owner', ownerRouter);
+  app.use('/api/broadcasts', broadcastRouter);
 
   app.use(notFound);
   app.use(errorHandler);

@@ -216,6 +216,16 @@ export interface LoyaltyTransaction {
   createdAt: string;
 }
 
+export interface BroadcastMessage {
+  id: string;
+  restaurantId: string;
+  senderId: string;
+  senderName?: string | null;
+  title: string;
+  message: string;
+  createdAt: string;
+}
+
 export interface Reward {
   id: string;
   restaurantId: string;

@@ -16,7 +16,7 @@ const NAV_GROUPS: { key: string; label: string; paths: string[] }[] = [
   { key: 'products', label: 'Menu', paths: ['/products', '/categories', '/inventory', '/recipes'] },
   { key: 'cashup', label: 'Finance', paths: ['/bills', '/cashup', '/reports', '/accounting'] },
   { key: 'loyalty', label: 'Engagement', paths: ['/loyalty', '/reservations', '/promotions', '/digital-menu', '/online-order-settings'] },
-  { key: 'staff', label: 'Management', paths: ['/staff', '/shifts', '/messages', '/year-end-close'] },
+  { key: 'staff', label: 'Management', paths: ['/staff', '/shifts', '/messages', '/broadcast', '/year-end-close'] },
   { key: 'settings', label: 'System', paths: ['/settings', '/owner'] },
 ];
 
@@ -66,6 +66,7 @@ const NAV_GROUPS: { key: string; label: string; paths: string[] }[] = [
             <span class="rest-name">{{ restaurantName() }}</span>
             <span class="version">{{ version }}</span>
           </div>
+          <div class="developed" *ngIf="!collapsed()">Developed by <strong>BraeNova IT Solutions</strong></div>
         </div>
       </aside>
 
@@ -120,6 +121,8 @@ const NAV_GROUPS: { key: string; label: string; paths: string[] }[] = [
     .restaurant-name { font-size: 12px; color: #94a3b8; display: flex; align-items: center; gap: 8px; }
     .restaurant-name .rest-name { color: #e2e8f0; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     .restaurant-name .version { margin-left: auto; font-size: 11px; font-weight: 600; color: #cbd5e1; background: rgba(148,163,184,.2); padding: 1px 6px; border-radius: 999px; }
+    .developed { margin-top: 6px; font-size: 11px; color: #64748b; }
+    .developed strong { color: #94a3b8; font-weight: 600; }
     .main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
     .topbar { display: flex; align-items: center; gap: 10px; padding: 10px 18px; background: var(--surface); border-bottom: 1px solid var(--border); }
     .spacer { flex: 1; }

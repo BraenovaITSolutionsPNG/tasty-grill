@@ -1,8 +1,9 @@
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { NgIf, NgFor, TitleCasePipe, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../core/api.service';
 import { DialogService } from '../../shared/dialog.service';
+import { downloadCsv } from '../../shared/csv';
 
 interface AdminRestaurant { id: string; name: string }
 interface AdminBusiness {
@@ -61,45 +62,66 @@ const PLANS = ['starter', 'business', 'professional'];
 
       <div class="overview-grid">
         <div class="kai-card" style="padding:16px" *ngIf="o.signupsByDay.length">
-          <h3 style="margin-top:0">Signups</h3>
-          <table class="table">
-            <thead><tr><th>Date</th><th>New users</th></tr></thead>
-            <tbody><tr *ngFor="let s of o.signupsByDay"><td>{{ s.date }}</td><td>{{ s.count }}</td></tr></tbody>
-          </table>
+          <h3 style="margin-top:0">Signups — last 7 days</h3>
+          <div class="bars">
+            <div class="bar-col" *ngFor="let s of o.signupsByDay">
+              <div class="bar-val">{{ s.count }}</div>
+              <div class="bar" [style.height.%]="pct(s.count, maxSignup(o))"></div>
+              <div class="bar-x">{{ s.date.slice(5) }}</div>
+            </div>
+          </div>
         </div>
       </div>
       </ng-container>
     </ng-container>
 
     <div class="kai-card" style="padding:8px 16px" *ngIf="tab() === 'businesses'">
+      <div class="row" style="margin-bottom:8px">
+        <input class="input search" placeholder="Search business or owner…" [(ngModel)]="bizSearch" />
+        <button class="btn" (click)="exportBusinesses()" [disabled]="filteredBusinesses().length === 0">Export</button>
+      </div>
       <table class="table">
         <thead><tr><th>Business</th><th>Owner</th><th>Plan</th><th>Restaurants</th><th>Status</th><th></th></tr></thead>
         <tbody>
-          <tr *ngFor="let b of businesses()">
-            <td>{{ b.name }}</td>
-            <td>{{ b.ownerName || b.ownerEmail || '—' }}</td>
-            <td>
-              <select class="select plan-select" [ngModel]="b.plan" (ngModelChange)="setPlan(b, $event)">
-                <option *ngFor="let p of plans" [value]="p">{{ p | titlecase }}</option>
-              </select>
-            </td>
-            <td>{{ b.restaurants.length }}</td>
-            <td><span class="badge" [class.active]="b.isActive">{{ b.isActive ? 'Active' : 'Inactive' }}</span></td>
-            <td class="row">
-              <button class="btn small" (click)="toggleBusiness(b)">{{ b.isActive ? 'Suspend' : 'Activate' }}</button>
-              <button class="btn btn-ghost small" (click)="removeBusiness(b)">Delete</button>
-            </td>
-          </tr>
-          <tr *ngIf="businesses().length === 0"><td colspan="6" class="muted">No businesses yet.</td></tr>
+          <ng-container *ngFor="let b of filteredBusinesses()">
+            <tr>
+              <td><button class="link" (click)="toggleExpand(b.id)">{{ b.name }}</button></td>
+              <td>{{ b.ownerName || b.ownerEmail || '—' }}</td>
+              <td>
+                <select class="select plan-select" [ngModel]="b.plan" (ngModelChange)="setPlan(b, $event)">
+                  <option *ngFor="let p of plans" [value]="p">{{ p | titlecase }}</option>
+                </select>
+              </td>
+              <td>{{ b.restaurants.length }}</td>
+              <td><span class="badge" [class.active]="b.isActive">{{ b.isActive ? 'Active' : 'Inactive' }}</span></td>
+              <td class="row">
+                <button class="btn small" (click)="toggleBusiness(b)">{{ b.isActive ? 'Suspend' : 'Activate' }}</button>
+                <button class="btn btn-ghost small" (click)="removeBusiness(b)">Delete</button>
+              </td>
+            </tr>
+            <tr *ngIf="expanded().has(b.id)">
+              <td colspan="6">
+                <div class="rest-list">
+                  <span class="badge" *ngFor="let r of b.restaurants">{{ r.name }}</span>
+                  <span class="muted small" *ngIf="b.restaurants.length === 0">No restaurants</span>
+                </div>
+              </td>
+            </tr>
+          </ng-container>
+          <tr *ngIf="filteredBusinesses().length === 0"><td colspan="6" class="muted">No businesses yet.</td></tr>
         </tbody>
       </table>
     </div>
 
     <div class="kai-card" style="padding:8px 16px" *ngIf="tab() === 'users'">
+      <div class="row" style="margin-bottom:8px">
+        <input class="input search" placeholder="Search name or email…" [(ngModel)]="userSearch" />
+        <button class="btn" (click)="exportUsers()" [disabled]="filteredUsers().length === 0">Export</button>
+      </div>
       <table class="table">
         <thead><tr><th>Name</th><th>Email</th><th>Admin</th><th>Memberships</th><th>Joined</th></tr></thead>
         <tbody>
-          <tr *ngFor="let u of users()">
+          <tr *ngFor="let u of filteredUsers()">
             <td>{{ u.fullName || '—' }}</td><td>{{ u.email }}</td>
             <td>{{ u.isPlatformAdmin ? 'Yes' : 'No' }}</td><td>{{ u.memberships }}</td>
             <td>{{ u.createdAt | date:'mediumDate' }}</td>
@@ -157,6 +179,14 @@ const PLANS = ['starter', 'business', 'professional'];
     .msg { padding:12px 0; border-bottom:1px solid var(--border); }
     .msg:last-child { border-bottom:none; }
     .msg-body { margin:8px 0 0; white-space:pre-wrap; }
+    .search { flex: 1; min-width: 160px; }
+    .bars { display: flex; align-items: flex-end; gap: 8px; height: 160px; }
+    .bar-col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; }
+    .bar { width: 100%; background: var(--primary); border-radius: 6px 6px 0 0; min-height: 2px; }
+    .bar-val { font-size: 10px; color: var(--muted); margin-bottom: 2px; }
+    .bar-x { font-size: 10px; color: var(--muted); margin-top: 6px; }
+    .rest-list { display: flex; gap: 6px; flex-wrap: wrap; }
+    .link { background: none; border: none; color: var(--primary); font-weight: 600; cursor: pointer; padding: 0; }
   `],
 })
 export class AdminComponent implements OnInit {
@@ -171,8 +201,38 @@ export class AdminComponent implements OnInit {
   creatingAdmin = signal(false);
   plans = PLANS;
   adminForm = { fullName: '', email: '', password: '' };
+  bizSearch = signal('');
+  userSearch = signal('');
+  expanded = signal<Set<string>>(new Set());
+
+  filteredBusinesses = computed(() => {
+    const q = this.bizSearch().trim().toLowerCase();
+    return this.businesses().filter((b) => !q || b.name.toLowerCase().includes(q) || (b.ownerEmail ?? '').toLowerCase().includes(q));
+  });
+  filteredUsers = computed(() => {
+    const q = this.userSearch().trim().toLowerCase();
+    return this.users().filter((u) => !q || (u.fullName ?? '').toLowerCase().includes(q) || u.email.toLowerCase().includes(q));
+  });
+
+  toggleExpand(id: string): void {
+    this.expanded.update((s) => { const n = new Set(s); if (n.has(id)) n.delete(id); else n.add(id); return n; });
+  }
 
   newMessages = () => this.messages().filter((m) => m.status === 'new').length;
+
+  maxSignup(o: Overview): number { return Math.max(1, ...o.signupsByDay.map((s) => s.count)); }
+  pct(v: number, max: number): number { return max > 0 ? Math.round((v / max) * 100) : 0; }
+
+  exportBusinesses(): void {
+    const head = ['Business', 'Owner', 'Email', 'Plan', 'Restaurants', 'Status'];
+    const body = this.filteredBusinesses().map((b) => [b.name, b.ownerName ?? '', b.ownerEmail ?? '', b.plan, b.restaurants.length, b.isActive ? 'Active' : 'Inactive']);
+    downloadCsv('businesses.csv', [head, ...body]);
+  }
+  exportUsers(): void {
+    const head = ['Name', 'Email', 'Admin', 'Memberships', 'Joined'];
+    const body = this.filteredUsers().map((u) => [u.fullName ?? '', u.email, u.isPlatformAdmin ? 'Yes' : 'No', u.memberships, u.createdAt]);
+    downloadCsv('users.csv', [head, ...body]);
+  }
 
   ngOnInit(): void {
     this.error.set(null);
