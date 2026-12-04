@@ -138,12 +138,15 @@ async function main() {
   // Serve the built Angular client (if present) so a single service can host
   // both the API and the SPA (used for Render.com / single-service deploys).
   const clientDir = path.resolve(__dirname, '../../client/dist/tasty-grill');
+  console.log(`[server] clientDir=${clientDir} exists=${fs.existsSync(clientDir)}`);
   if (fs.existsSync(clientDir)) {
     app.use(express.static(clientDir));
-    app.get(/^\/(?!api|uploads).*/, (_req, res) => {
+    app.use((req, res, next) => {
+      if (req.method !== 'GET') return next();
+      if (req.path.startsWith('/api') || req.path.startsWith('/uploads')) return next();
       const indexFile = path.join(clientDir, 'index.html');
-      if (fs.existsSync(indexFile)) res.sendFile(indexFile);
-      else res.status(404).send('Not found');
+      if (fs.existsSync(indexFile)) return res.sendFile(indexFile);
+      next();
     });
   }
 
