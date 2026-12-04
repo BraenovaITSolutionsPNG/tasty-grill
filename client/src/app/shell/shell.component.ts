@@ -56,11 +56,11 @@ const NAV_GROUPS: { key: string; label: string; paths: string[] }[] = [
           </ng-template>
         </nav>
         <div class="sidebar-foot">
-          <div class="restaurant-name" *ngIf="!collapsed()">
+          <div class="restaurant-name">
             <span class="rest-name">{{ restaurantName() }}</span>
             <span class="version">{{ version }}</span>
           </div>
-          <div class="developed" *ngIf="!collapsed()">Developed by <strong>BraeNova IT Solutions</strong></div>
+          <div class="developed">Developed by <strong>BraeNova IT Solutions</strong></div>
         </div>
       </aside>
 
