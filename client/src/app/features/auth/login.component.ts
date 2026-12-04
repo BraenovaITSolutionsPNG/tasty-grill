@@ -17,6 +17,7 @@ import { IconComponent } from '../../shared/icon.component';
       <div class="card">
         <aside class="hero">
           <div class="hero-inner">
+            <img class="hero-logo" src="/assets/logo.png" alt="Tasty Grill" />
             <h2 class="hero-title">Tasty Grill</h2>
             <p class="hero-sub">Restaurant &amp; POS system</p>
             <ul class="hero-list">
